@@ -1,0 +1,29 @@
+{
+  "header": {
+    "compression": "gzip",
+    "capture_mode": "web_rrweb_ndjson",
+    "has_crc32": true,
+    "is_final": false,
+    "has_full_snapshot": true,
+    "session_id": "01941234-5678-7000-8000-000000000004",
+    "window_id": "01941234-5678-7000-8000-0000000000aa",
+    "chunk_seq": 0,
+    "base_ts_ms": 1766289600000,
+    "end_ts_ms": 1766289603000,
+    "platform": "web",
+    "viewport_w": 1440,
+    "viewport_h": 900,
+    "density_x100": 200,
+    "orientation": "landscape_left",
+    "sdk_ver": "web-0.1.0",
+    "extensions": ""
+  },
+  "payload": {
+    "kind": "web_rrweb_ndjson",
+    "data": [
+      "{\"type\":4,\"data\":{\"href\":\"https://app.example.com/pricing\",\"width\":1440,\"height\":900},\"timestamp\":1766289600000}",
+      "{\"type\":2,\"data\":{\"node\":{\"type\":0,\"childNodes\":[{\"type\":1,\"name\":\"html\",\"publicId\":\"\",\"systemId\":\"\",\"id\":2}],\"id\":1},\"initialOffset\":{\"left\":0,\"top\":0}},\"timestamp\":1766289600100}",
+      "{\"type\":3,\"data\":{\"source\":2,\"type\":2,\"id\":2,\"x\":420,\"y\":310},\"timestamp\":1766289602500}"
+    ]
+  }
+}

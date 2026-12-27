@@ -1,0 +1,29 @@
+pluginManagement {
+    repositories {
+        google()
+        maven {
+            url = uri(
+                providers.gradleProperty("ratata.mavenCentralUrl")
+                    .orElse("https://maven-central.storage-download.googleapis.com/maven2/")
+                    .get()
+            )
+        }
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+    repositories {
+        google()
+        maven {
+            url = uri(
+                providers.gradleProperty("ratata.mavenCentralUrl")
+                    .orElse("https://maven-central.storage-download.googleapis.com/maven2/")
+                    .get()
+            )
+        }
+    }
+}
+
+rootProject.name = "ratata-react-native-android"
+include(":core")

@@ -1,0 +1,32 @@
+[package]
+name = "ratata-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Pure Rust domain engines, feature flag evaluator, A/B stats, RTRP v1 binary replay codec, and .rpack container for Ratata"
+
+[dependencies]
+chrono.workspace = true
+crc32fast.workspace = true
+fancy-regex.workspace = true
+flate2.workspace = true
+regex-automata.workspace = true
+regex-syntax.workspace = true
+semver.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha1.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+zstd.workspace = true
+
+[dev-dependencies]
+hex.workspace = true
+proptest.workspace = true
+sha2.workspace = true
+
+[lints]
+workspace = true

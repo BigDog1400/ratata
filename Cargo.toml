@@ -1,0 +1,112 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/ratata-core",
+    "crates/ratata-storage",
+    "crates/ratata-pgsync",
+    "crates/ratata-s3",
+    "crates/ratata-mcp",
+    "crates/ratata-server",
+    "benches",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "MIT"
+repository = "https://github.com/BigDog1400/ratata"
+authors = ["Ratata Contributors"]
+
+[workspace.dependencies]
+# Core serialization, errors & utilities (active in M1-A)
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+thiserror = "2.0.21"
+hex = "0.4.3"
+uuid = { version = "1.29.3", features = ["v4", "v7", "serde"] }
+chrono = { version = "0.4.46", features = ["serde"] }
+semver = { version = "1.0.28", features = ["serde"] }
+fancy-regex = "0.21.0"
+regex-automata = { version = "0.4.19", default-features = false, features = ["std", "syntax", "unicode", "perf", "nfa-thompson", "nfa-pikevm", "hybrid"] }
+regex-syntax = { version = "0.8.12", default-features = false, features = ["std", "unicode"] }
+
+# Hashing, compression & checksums (active in M1-A)
+sha1 = "0.11.0"
+sha2 = "0.11.3"
+zstd = "0.14.5"
+flate2 = "1.1.11"
+crc32fast = "1.5.6"
+
+# Property testing (active in M1-A)
+proptest = "1.12.0"
+
+# Active M2-A workspace dependencies (crates/ratata-storage)
+ratata-core = { path = "crates/ratata-core" }
+rusqlite = { version = "0.44.0", features = ["bundled", "hooks", "limits", "backup", "column_decltype", "modern_sqlite", "functions"] }
+base64 = "0.23.1"
+subtle = "2.6.1"
+tracing = "0.1.45"
+rand = "0.10.5"
+tempfile = "3.27.0"
+
+# Active M2-B workspace dependencies (crates/ratata-pgsync)
+ratata-storage = { path = "crates/ratata-storage" }
+tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "net", "sync", "time", "fs", "signal", "io-util"] }
+tokio-postgres = { version = "0.7.19", features = ["with-chrono-0_4", "with-serde_json-1", "with-uuid-1"] }
+tokio-postgres-rustls = { version = "0.14.0", features = ["aws-lc-rs", "webpki-roots"] }
+rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+webpki-roots = "1.0.12"
+chacha20poly1305 = "0.11.0"
+
+# Active M2-C workspace dependencies (crates/ratata-server)
+ratata-pgsync = { path = "crates/ratata-pgsync" }
+anyhow = "1.0.105"
+bytes = "1.12.2"
+clap = { version = "4.6.10", features = ["derive", "env"] }
+axum = { version = "0.8.9", features = ["macros"] }
+tower = { version = "0.5.3", features = ["limit", "timeout", "util"] }
+tower-http = { version = "0.7.1", features = ["cors", "compression-gzip", "compression-br", "limit", "timeout", "trace", "catch-panic", "set-header"] }
+tracing-subscriber = { version = "0.3.24", features = ["env-filter", "json"] }
+argon2 = "0.6.0"
+hmac = "0.13.0"
+cookie = "0.18.4"
+mimalloc = "0.1.52"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "json", "stream", "gzip", "zstd"] }
+
+# Active M2-D workspace dependencies (benches)
+sysinfo = "0.40.5"
+
+# Active M4-A workspace dependencies (crates/ratata-s3)
+ratata-s3 = { path = "crates/ratata-s3" }
+aws-sigv4 = "1.7.1"
+aws-credential-types = "1.4.0"
+aws-smithy-runtime-api = { version = "1.23.0", features = ["client"] }
+ulid = { version = "3.0.0", features = ["serde"] }
+http = "1.6.0"
+futures-core = "0.3.34"
+futures-util = "0.3.34"
+tokio-util = { version = "0.7.20", features = ["io"] }
+
+# Active M4-B workspace dependencies (crates/ratata-mcp)
+ratata-mcp = { path = "crates/ratata-mcp" }
+rmcp = { version = "3.16.0", features = ["server", "macros", "schemars", "transport-io", "transport-streamable-http-server", "transport-streamable-http-server-session", "tower"] }
+schemars = "1.0"
+
+# Active M6-C workspace dependency (embedded dashboard SPA in ratata-server)
+rust-embed = { version = "8.14.0", features = ["debug-embed"] }
+# pgwire = "0.44.0"
+
+[workspace.lints.rust]
+unsafe_code = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

@@ -1,0 +1,82 @@
+{
+  "name": "@ratata/react-native",
+  "version": "0.1.0",
+  "private": true,
+  "sideEffects": ["./rn-entry.mjs"],
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "react-native": "./rn-entry.mjs",
+  "types": "./dist/esm/index.d.ts",
+  "exports": {
+    ".": {
+      "react-native": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./rn-entry.mjs"
+      },
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
+    "./plugin": {
+      "import": {
+        "types": "./dist/esm/plugin/index.d.ts",
+        "default": "./dist/esm/plugin/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/plugin/index.d.ts",
+        "default": "./dist/cjs/plugin/index.js"
+      }
+    },
+    "./specs/NativeRatataReplay": {
+      "import": {
+        "types": "./dist/esm/specs/NativeRatataReplay.d.ts",
+        "default": "./dist/esm/specs/NativeRatataReplay.js"
+      },
+      "require": {
+        "types": "./dist/cjs/specs/NativeRatataReplay.d.ts",
+        "default": "./dist/cjs/specs/NativeRatataReplay.js"
+      }
+    }
+  },
+  "codegenConfig": {
+    "name": "RatataReplaySpec",
+    "type": "modules",
+    "jsSrcsDir": "src/specs",
+    "android": {
+      "javaPackageName": "com.ratata.reactnative"
+    }
+  },
+  "files": [
+    "dist",
+    "app.plugin.js",
+    "rn-entry.mjs",
+    "expo-module.config.json",
+    "src/specs",
+    "android",
+    "ios"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.esm.json && tsc -p tsconfig.build.cjs.json && node --input-type=module -e \"import { writeFileSync } from 'node:fs'; writeFileSync('dist/esm/package.json', '{\\\"type\\\":\\\"module\\\"}\\n'); writeFileSync('dist/cjs/package.json', '{\\\"type\\\":\\\"commonjs\\\"}\\n')\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:oracles": "vitest run --config vitest.oracle.config.ts",
+    "test:oracle-gaps": "oracle-gaps --package . --source src/runtime.ts,src/context.ts,src/storage-chain.ts,src/lifecycle.ts,src/mask.ts,src/navigation.ts,src/react-hooks.ts,src/replay-bridge.ts,src/replay-transport.ts,src/replay-controller.ts,src/rn-client.ts,src/singleton.ts,src/plugin/index.ts --seed 42 --contexts 3 --pool forks"
+  },
+  "description": "Ratata React Native & Expo SDK (optional host peers: react, react-native, expo, expo-file-system, @react-native-async-storage/async-storage, @react-native-community/netinfo, expo-network, @expo/config-plugins)",
+  "dependencies": {
+    "@ratata/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@ratata/replay-protocol": "workspace:*",
+    "@tanstack/oracles": "0.0.7",
+    "@types/node": "22.20.8",
+    "fast-check": "4.11.1",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

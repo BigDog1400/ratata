@@ -1,0 +1,46 @@
+{
+  "name": "@ratata/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./replay": {
+      "types": "./dist/replay/index.d.ts",
+      "import": "./dist/replay/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:oracles": "vitest run --config vitest.oracle.config.ts",
+    "test:oracle-gaps": "oracle-gaps --package . --source src/browser-env.ts,src/context.ts,src/idb-backend.ts,src/storage-chain.ts,src/transport.ts,src/lifecycle.ts,src/web-client.ts,src/singleton.ts,src/replay/masking.ts,src/replay/chunker.ts,src/replay/transport.ts,src/replay/controller.ts,src/replay/index.ts --seed 42 --contexts 3 --pool forks",
+    "check:bundle-size": "node scripts/check-bundle-size.mjs"
+  },
+  "dependencies": {
+    "@ratata/core": "workspace:*",
+    "@ratata/replay-protocol": "workspace:*",
+    "@rrweb/record": "2.4.1",
+    "@rrweb/types": "2.4.1",
+    "fflate": "0.8.4"
+  },
+  "devDependencies": {
+    "@tanstack/oracles": "0.0.7",
+    "@types/node": "22.20.8",
+    "esbuild": "0.28.2",
+    "fast-check": "4.11.1",
+    "jsdom": "26.1.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}

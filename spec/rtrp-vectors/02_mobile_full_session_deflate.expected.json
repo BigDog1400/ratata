@@ -1,0 +1,360 @@
+{
+  "header": {
+    "compression": "deflate_raw",
+    "capture_mode": "mobile_wireframe_tiles",
+    "has_crc32": true,
+    "is_final": false,
+    "has_full_snapshot": true,
+    "session_id": "01941234-5678-7000-8000-000000000002",
+    "window_id": "00000000-0000-0000-0000-000000000000",
+    "chunk_seq": 1,
+    "base_ts_ms": 1766289600000,
+    "end_ts_ms": 1766289612500,
+    "platform": "rn_android",
+    "viewport_w": 390,
+    "viewport_h": 844,
+    "density_x100": 300,
+    "orientation": "portrait",
+    "sdk_ver": "rn-0.1.0",
+    "extensions": ""
+  },
+  "payload": {
+    "kind": "mobile",
+    "data": [
+      {
+        "delta_ts_ms": 0,
+        "payload": {
+          "type": "string_table_append",
+          "strings": [
+            "Android 14",
+            "Unisoc T606",
+            "2.4.1",
+            "Café ✓",
+            "btn_checkout",
+            "/checkout",
+            "/cart",
+            "checkout_started",
+            "Updated Label"
+          ]
+        }
+      },
+      {
+        "delta_ts_ms": 5,
+        "payload": {
+          "type": "session_meta",
+          "os_ver_sid": 1,
+          "device_model_sid": 2,
+          "app_ver_sid": 3,
+          "total_ram_mb": 2048,
+          "device_flags": 3,
+          "mask_policy": 9,
+          "clock_skew_hint_ms": -1250
+        }
+      },
+      {
+        "delta_ts_ms": 100,
+        "payload": {
+          "type": "keyframe",
+          "windows": [
+            {
+              "win_id": 1,
+              "win_flags": 8,
+              "x": 0,
+              "y": 0,
+              "w": 390,
+              "h": 844,
+              "dim_alpha": 0,
+              "nodes": [
+                {
+                  "node_id": 1,
+                  "parent_id": 0,
+                  "kind": "scroll",
+                  "visible": true,
+                  "masked": false,
+                  "clipped": true,
+                  "clickable": false,
+                  "focused": false,
+                  "checked": false,
+                  "disabled": false,
+                  "x": -12,
+                  "y": 0,
+                  "w": 402,
+                  "h": 844,
+                  "bg_rgba": 4294967295,
+                  "fg_rgba": 286795775,
+                  "border": {
+                    "rgba": 3857181695,
+                    "width_dp": 1
+                  },
+                  "radius_dp": 8,
+                  "opacity": 250,
+                  "scroll": {
+                    "x": 0,
+                    "y": -480
+                  },
+                  "test_id_sid": 5
+                },
+                {
+                  "node_id": 2,
+                  "parent_id": 1,
+                  "kind": "text",
+                  "visible": true,
+                  "masked": false,
+                  "clipped": false,
+                  "clickable": true,
+                  "focused": false,
+                  "checked": true,
+                  "disabled": false,
+                  "x": 16,
+                  "y": 48,
+                  "w": 220,
+                  "h": 32,
+                  "fg_rgba": 253176575,
+                  "text": {
+                    "text_sid": 4,
+                    "font_sp": 18,
+                    "style": 5
+                  }
+                },
+                {
+                  "node_id": 3,
+                  "parent_id": 1,
+                  "kind": "input",
+                  "visible": true,
+                  "masked": true,
+                  "clipped": false,
+                  "clickable": true,
+                  "focused": true,
+                  "checked": false,
+                  "disabled": true,
+                  "x": 16,
+                  "y": 100,
+                  "w": 358,
+                  "h": 44,
+                  "bg_rgba": 4092917503,
+                  "border": {
+                    "rgba": 2627973119,
+                    "width_dp": 1
+                  },
+                  "radius_dp": 6,
+                  "mask_reason": "password_input"
+                }
+              ]
+            },
+            {
+              "win_id": 2,
+              "win_flags": 13,
+              "x": 24,
+              "y": 200,
+              "w": 342,
+              "h": 240,
+              "dim_alpha": 180,
+              "nodes": [
+                {
+                  "node_id": 10,
+                  "parent_id": 0,
+                  "kind": "modal",
+                  "visible": true,
+                  "masked": false,
+                  "clipped": false,
+                  "clickable": false,
+                  "focused": false,
+                  "checked": false,
+                  "disabled": false,
+                  "x": 0,
+                  "y": 0,
+                  "w": 342,
+                  "h": 240,
+                  "bg_rgba": 4294967295,
+                  "radius_dp": 12
+                }
+              ]
+            },
+            {
+              "win_id": 3,
+              "win_flags": 2,
+              "x": 0,
+              "y": 0,
+              "w": 390,
+              "h": 844,
+              "dim_alpha": 255,
+              "nodes": []
+            }
+          ]
+        }
+      },
+      {
+        "delta_ts_ms": 450,
+        "payload": {
+          "type": "delta_frame",
+          "win_id": 1,
+          "removed_ids": [
+            3
+          ],
+          "added_nodes": [
+            {
+              "node_id": 4,
+              "parent_id": 1,
+              "kind": "button",
+              "visible": true,
+              "masked": false,
+              "clipped": false,
+              "clickable": true,
+              "focused": false,
+              "checked": false,
+              "disabled": false,
+              "x": 16,
+              "y": 160,
+              "w": 358,
+              "h": 48,
+              "bg_rgba": 627305471,
+              "fg_rgba": 4294967295,
+              "radius_dp": 8,
+              "text": {
+                "text_sid": 9,
+                "font_sp": 16,
+                "style": 5
+              },
+              "test_id_sid": 5
+            }
+          ],
+          "updated_nodes": [
+            {
+              "node_id": 2,
+              "flags": 1817,
+              "pos": [
+                20,
+                52
+              ],
+              "size": [
+                240,
+                36
+              ],
+              "bg_rgba": 4277389311,
+              "opacity": 220,
+              "text": {
+                "text_sid": 9,
+                "font_sp": 16,
+                "style": 4
+              },
+              "scroll": {
+                "x": -4,
+                "y": 12
+              }
+            }
+          ]
+        }
+      },
+      {
+        "delta_ts_ms": 800,
+        "payload": {
+          "type": "touch_event",
+          "phase": "tap",
+          "pointer_id": 0,
+          "x_dp": 195,
+          "y_dp": 184,
+          "target_node_id": 4
+        }
+      },
+      {
+        "delta_ts_ms": 1200,
+        "payload": {
+          "type": "touch_event",
+          "phase": "swipe",
+          "pointer_id": 0,
+          "x_dp": 300,
+          "y_dp": 500,
+          "swipe": {
+            "end_x_dp": 80,
+            "end_y_dp": 500,
+            "direction": "left"
+          },
+          "target_node_id": 1
+        }
+      },
+      {
+        "delta_ts_ms": 1500,
+        "payload": {
+          "type": "scroll_event",
+          "node_id": 1,
+          "scroll_x": 0,
+          "scroll_y": -320,
+          "viewport_h": 844,
+          "content_h": 2400
+        }
+      },
+      {
+        "delta_ts_ms": 2100,
+        "payload": {
+          "type": "navigation_event",
+          "route_sid": 6,
+          "prev_route_sid": 7,
+          "nav_type": "push"
+        }
+      },
+      {
+        "delta_ts_ms": 2400,
+        "payload": {
+          "type": "viewport_event",
+          "w_dp": 390,
+          "h_dp": 844,
+          "orientation": "portrait",
+          "kb_visible": true,
+          "kb_h_dp": 288,
+          "safe_top": 47,
+          "safe_bottom": 34
+        }
+      },
+      {
+        "delta_ts_ms": 2600,
+        "payload": {
+          "type": "mask_region",
+          "win_id": 1,
+          "boxes": [
+            {
+              "x": 16,
+              "y": 100,
+              "w": 358,
+              "h": 44,
+              "reason": "explicit_mask"
+            }
+          ]
+        }
+      },
+      {
+        "delta_ts_ms": 3000,
+        "payload": {
+          "type": "dirty_tile_frame",
+          "win_id": 1,
+          "fmt": "webp",
+          "scale_x100": 50,
+          "tiles": [
+            {
+              "x": 16,
+              "y": 220,
+              "w": 128,
+              "h": 64,
+              "data": "5249464600000000"
+            }
+          ]
+        }
+      },
+      {
+        "delta_ts_ms": 5000,
+        "payload": {
+          "type": "lifecycle_event",
+          "state": "low_memory_throttle",
+          "dropped_count": 3
+        }
+      },
+      {
+        "delta_ts_ms": 6000,
+        "payload": {
+          "type": "custom_marker",
+          "event_uuid": "01941234-5678-7000-8000-0000000000ff",
+          "event_name_sid": 8
+        }
+      }
+    ]
+  }
+}

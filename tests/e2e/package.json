@@ -1,0 +1,33 @@
+{
+  "name": "ratata-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Opaque-box requirement-driven E2E test harness and Tiers 1-4 suite for Ratata",
+  "type": "module",
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "scripts": {
+    "e2e": "tsx src/cli.ts",
+    "list": "tsx src/cli.ts --list",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "self-test": "vitest run",
+    "check": "npm run typecheck && npm run lint && npm run self-test"
+  },
+  "dependencies": {
+    "fzstd": "0.1.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.20.8",
+    "@typescript-eslint/eslint-plugin": "8.76.0",
+    "@typescript-eslint/parser": "8.76.0",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}

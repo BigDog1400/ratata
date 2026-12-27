@@ -1,0 +1,66 @@
+[package]
+name = "ratata-server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "ratata-server"
+path = "src/main.rs"
+
+[lib]
+name = "ratata_server"
+path = "src/lib.rs"
+
+[dependencies]
+ratata-core.workspace = true
+ratata-storage.workspace = true
+ratata-pgsync.workspace = true
+ratata-s3.workspace = true
+ratata-mcp.workspace = true
+anyhow.workspace = true
+argon2.workspace = true
+axum.workspace = true
+base64.workspace = true
+bytes.workspace = true
+chrono.workspace = true
+clap.workspace = true
+cookie.workspace = true
+crc32fast.workspace = true
+flate2.workspace = true
+futures-core.workspace = true
+futures-util.workspace = true
+hex.workspace = true
+hmac.workspace = true
+http.workspace = true
+mimalloc.workspace = true
+rand.workspace = true
+rusqlite.workspace = true
+rust-embed.workspace = true
+rustls.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+subtle.workspace = true
+sysinfo.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tower.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+ulid.workspace = true
+uuid.workspace = true
+zstd.workspace = true
+
+[dev-dependencies]
+reqwest.workspace = true
+tempfile.workspace = true
+tokio-postgres.workspace = true
+
+[lints]
+workspace = true

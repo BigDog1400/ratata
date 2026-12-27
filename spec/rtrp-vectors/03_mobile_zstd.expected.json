@@ -1,0 +1,62 @@
+{
+  "header": {
+    "compression": "zstd",
+    "capture_mode": "mobile_wireframe",
+    "has_crc32": true,
+    "is_final": true,
+    "has_full_snapshot": false,
+    "session_id": "01941234-5678-7000-8000-000000000003",
+    "window_id": "00000000-0000-0000-0000-000000000000",
+    "chunk_seq": 2,
+    "base_ts_ms": 1766289620000,
+    "end_ts_ms": 1766289625000,
+    "platform": "rn_ios",
+    "viewport_w": 393,
+    "viewport_h": 852,
+    "density_x100": 300,
+    "orientation": "portrait",
+    "sdk_ver": "rn-ios-0.1.0",
+    "extensions": ""
+  },
+  "payload": {
+    "kind": "mobile",
+    "data": [
+      {
+        "delta_ts_ms": 0,
+        "payload": {
+          "type": "string_table_append",
+          "strings": [
+            "Order Confirmed"
+          ]
+        }
+      },
+      {
+        "delta_ts_ms": 250,
+        "payload": {
+          "type": "delta_frame",
+          "win_id": 1,
+          "removed_ids": [],
+          "added_nodes": [],
+          "updated_nodes": [
+            {
+              "node_id": 2,
+              "text": {
+                "text_sid": 1,
+                "font_sp": 20,
+                "style": 4
+              }
+            }
+          ]
+        }
+      },
+      {
+        "delta_ts_ms": 4800,
+        "payload": {
+          "type": "lifecycle_event",
+          "state": "background",
+          "dropped_count": 0
+        }
+      }
+    ]
+  }
+}

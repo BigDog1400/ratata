@@ -1,0 +1,39 @@
+{
+  "name": "@ratata/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/esm/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.esm.json && tsc -p tsconfig.build.cjs.json && node --input-type=module -e \"import { writeFileSync } from 'node:fs'; writeFileSync('dist/esm/package.json', '{\\\"type\\\":\\\"module\\\"}\\n'); writeFileSync('dist/cjs/package.json', '{\\\"type\\\":\\\"commonjs\\\"}\\n')\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:oracles": "vitest run --config vitest.oracle.config.ts",
+    "test:oracle-gaps": "oracle-gaps --package . --source src/clock.ts,src/uuid.ts,src/identity.ts,src/session.ts,src/storage.ts,src/retry.ts,src/queue.ts,src/flags.ts,src/transport.ts,src/client.ts,src/singleton.ts --seed 42 --contexts 3"
+  },
+  "devDependencies": {
+    "@tanstack/oracles": "0.0.7",
+    "@types/node": "22.20.8",
+    "fast-check": "4.11.1",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

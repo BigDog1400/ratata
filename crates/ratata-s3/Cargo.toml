@@ -1,0 +1,36 @@
+[package]
+name = "ratata-s3"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Lightweight SigV4 S3/Tigris, local filesystem, and in-memory streaming BlobStore backends for Ratata"
+
+[dependencies]
+aws-credential-types.workspace = true
+aws-sigv4.workspace = true
+aws-smithy-runtime-api.workspace = true
+bytes.workspace = true
+chrono.workspace = true
+futures-core.workspace = true
+futures-util.workspace = true
+hex.workspace = true
+http.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+ulid.workspace = true
+
+[dev-dependencies]
+axum.workspace = true
+hmac.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

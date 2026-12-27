@@ -1,0 +1,35 @@
+{
+  "name": "@ratata/replay-protocol",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:oracles": "vitest run --config vitest.oracle.config.ts",
+    "test:oracle-gaps": "oracle-gaps --package . --source src/errors.ts,src/varint.ts,src/crc32.ts,src/compress.ts,src/codec.ts,src/reconstructor.ts,src/privacy.ts,src/timeline.ts --seed 42"
+  },
+  "dependencies": {
+    "fflate": "0.8.4",
+    "fzstd": "0.1.1"
+  },
+  "devDependencies": {
+    "@tanstack/oracles": "0.0.7",
+    "@types/node": "22.20.8",
+    "fast-check": "4.11.1",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "name": "@ratata/dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:oracles": "vitest run --config vitest.oracle.config.ts",
+    "test:oracle-gaps": "oracle-gaps --package . --config vitest.oracle.config.ts --source src/api/query.ts,src/api/client.ts,src/lib/formatters.ts,src/lib/analytics.ts,src/lib/validation.ts,src/lib/sql-export.ts,src/replay/session-loader.ts,src/replay/playback-controller.ts,src/replay/mobile-canvas.ts,src/replay/canvas-renderer.ts,src/replay/web-replayer-plan.ts --seed 42 --contexts 3 --pool forks"
+  },
+  "dependencies": {
+    "@ratata/replay-protocol": "workspace:*",
+    "@rrweb/replay": "2.4.1",
+    "@rrweb/types": "2.4.1",
+    "@tanstack/react-form": "1.33.6",
+    "@tanstack/react-query": "5.108.9",
+    "@tanstack/react-router": "1.171.0",
+    "@tanstack/react-table": "9.3.3",
+    "@tanstack/react-virtual": "3.15.4",
+    "fflate": "0.8.4",
+    "fzstd": "0.1.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@tanstack/oracles": "0.0.7",
+    "@tanstack/router-plugin": "1.170.1",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "fast-check": "4.11.1",
+    "jsdom": "26.1.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}

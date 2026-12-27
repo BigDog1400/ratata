@@ -1,0 +1,56 @@
+# Rust (keep Cargo.lock committed for deterministic binary builds)
+/target/
+**/*.rs.bk
+
+# Node / pnpm / TypeScript / Vite / Vitest (keep pnpm-lock.yaml committed)
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.vite/
+.vitest/
+.turbo/
+.eslintcache
+
+# SQLite databases & local runtime data
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+/data/
+replay_staging/
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+
+# Native mobile build artifacts
+**/.gradle/
+**/android/build/
+**/.cxx/
+**/local.properties
+**/Pods/
+**/.build/
+**/*.xcworkspace/xcuserdata/
+**/DerivedData/
+
+# OS, editors & logs
+.DS_Store
+Thumbs.db
+*.log
+*.swp
+*.swo
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Agent orchestration & oracle scratch artifacts
+.agents/
+.claude/
+.self-oracle-*/
+oracle-gaps*/.scratch-*/

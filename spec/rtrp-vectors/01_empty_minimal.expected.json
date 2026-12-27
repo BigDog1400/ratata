@@ -1,0 +1,25 @@
+{
+  "header": {
+    "compression": "none",
+    "capture_mode": "mobile_wireframe",
+    "has_crc32": true,
+    "is_final": false,
+    "has_full_snapshot": false,
+    "session_id": "01941234-5678-7000-8000-000000000001",
+    "window_id": "00000000-0000-0000-0000-000000000000",
+    "chunk_seq": 0,
+    "base_ts_ms": 1766289600000,
+    "end_ts_ms": 1766289600000,
+    "platform": "android",
+    "viewport_w": 360,
+    "viewport_h": 800,
+    "density_x100": 275,
+    "orientation": "portrait",
+    "sdk_ver": "0.1.0",
+    "extensions": ""
+  },
+  "payload": {
+    "kind": "mobile",
+    "data": []
+  }
+}

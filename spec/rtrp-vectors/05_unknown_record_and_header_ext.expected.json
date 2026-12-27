@@ -1,0 +1,50 @@
+{
+  "header": {
+    "compression": "none",
+    "capture_mode": "mobile_wireframe",
+    "has_crc32": true,
+    "is_final": false,
+    "has_full_snapshot": false,
+    "session_id": "01941234-5678-7000-8000-000000000001",
+    "window_id": "00000000-0000-0000-0000-000000000000",
+    "chunk_seq": 3,
+    "base_ts_ms": 1766289630000,
+    "end_ts_ms": 1766289631000,
+    "platform": "ios",
+    "viewport_w": 390,
+    "viewport_h": 844,
+    "density_x100": 300,
+    "orientation": "portrait",
+    "sdk_ver": "ios-0.1.0",
+    "extensions": "deadbeef0102"
+  },
+  "payload": {
+    "kind": "mobile",
+    "data": [
+      {
+        "delta_ts_ms": 0,
+        "payload": {
+          "type": "lifecycle_event",
+          "state": "foreground",
+          "dropped_count": 0
+        }
+      },
+      {
+        "delta_ts_ms": 500,
+        "payload": {
+          "type": "unknown",
+          "record_type": 126,
+          "raw_payload": "cafebabe42"
+        }
+      },
+      {
+        "delta_ts_ms": 1000,
+        "payload": {
+          "type": "lifecycle_event",
+          "state": "background",
+          "dropped_count": 0
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,210 @@
+{
+  "spec_version": 1,
+  "protocol": "RTRP",
+  "valid": [
+    {
+      "name": "01_empty_minimal",
+      "file": "01_empty_minimal.rtrp",
+      "expected_json": "01_empty_minimal.expected.json",
+      "description": "Minimal 86-byte empty mobile_wireframe frame (none + CRC-32)",
+      "file_bytes": 86,
+      "file_sha256": "603005eedd32b9a8fe47d617fa463aaeb732214188c42ba840139f533d349574",
+      "uncompressed_len": 0,
+      "compressed_len": 0,
+      "uncompressed_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "compression": "none",
+      "capture_mode": "mobile_wireframe",
+      "has_crc32": true,
+      "deterministic_wire_bytes": true
+    },
+    {
+      "name": "02_mobile_full_session_deflate",
+      "file": "02_mobile_full_session_deflate.rtrp",
+      "expected_json": "02_mobile_full_session_deflate.expected.json",
+      "description": "Full mobile_wireframe_tiles session exercising all 12 record types, UTF-8 multi-byte strings, negative svarints, all 16 WireframeNode flags, masked password input, FLAG_SECURE window, and DeltaFrame",
+      "file_bytes": 460,
+      "file_sha256": "ac82c4c51466413d077598a16fb4b23f8fd56947c2c4c0b27a04aa415d00f549",
+      "uncompressed_len": 414,
+      "compressed_len": 371,
+      "uncompressed_payload_sha256": "79fc2d0384f41c02bb89106cfad8887a17a3fab6ca7a04af025c85c78a1a6ef9",
+      "compression": "deflate_raw",
+      "capture_mode": "mobile_wireframe_tiles",
+      "has_crc32": true,
+      "deterministic_wire_bytes": false
+    },
+    {
+      "name": "03_mobile_zstd",
+      "file": "03_mobile_zstd.rtrp",
+      "expected_json": "03_mobile_zstd.expected.json",
+      "description": "Mobile wireframe Zstd-compressed final chunk (rn_ios) verifying Zstd cross-language parity",
+      "file_bytes": 142,
+      "file_sha256": "ae6b618d7dba8f6cfb11af89175400ccb3137701ea117170a877440111922f6c",
+      "uncompressed_len": 40,
+      "compressed_len": 49,
+      "uncompressed_payload_sha256": "e857dca9d837fbfeac2e10028aa6ecb5b17dbc98e8af174569f22fefb160b725",
+      "compression": "zstd",
+      "capture_mode": "mobile_wireframe",
+      "has_crc32": true,
+      "deterministic_wire_bytes": false
+    },
+    {
+      "name": "04_web_rrweb_gzip",
+      "file": "04_web_rrweb_gzip.rtrp",
+      "expected_json": "04_web_rrweb_gzip.expected.json",
+      "description": "Web rrweb NDJSON chunk (capture_mode=2, deterministic gzip mtime=0 os=255)",
+      "file_bytes": 331,
+      "file_sha256": "f108cdff8c1905c472bfa405491388b4b6da6331282fa89a09a6913184ddb0d5",
+      "uncompressed_len": 383,
+      "compressed_len": 241,
+      "uncompressed_payload_sha256": "21b5a2395e24b82c66ddc5db2d792bead3135851607723ef27a2a52f45e84b6c",
+      "compression": "gzip",
+      "capture_mode": "web_rrweb_ndjson",
+      "has_crc32": true,
+      "deterministic_wire_bytes": false
+    },
+    {
+      "name": "05_unknown_record_and_header_ext",
+      "file": "05_unknown_record_and_header_ext.rtrp",
+      "expected_json": "05_unknown_record_and_header_ext.expected.json",
+      "description": "Forward-compatibility vector with 6 header extension bytes and unknown record type 0x7E sandwiched between LifecycleEvents",
+      "file_bytes": 116,
+      "file_sha256": "59ff71fbb28f37e79e38a9f6a6313328a1aae8c9fd7040dead62e43217c2fde4",
+      "uncompressed_len": 20,
+      "compressed_len": 20,
+      "uncompressed_payload_sha256": "694a4fd11e32d507be89655dfcd474b484c0d940122a8587ab3e0b6a063cb5f9",
+      "compression": "none",
+      "capture_mode": "mobile_wireframe",
+      "has_crc32": true,
+      "deterministic_wire_bytes": true
+    },
+    {
+      "name": "06_no_crc32_none",
+      "file": "06_no_crc32_none.rtrp",
+      "expected_json": "06_no_crc32_none.expected.json",
+      "description": "Valid mobile chunk with optional CRC-32 trailer disabled (has_crc32=false)",
+      "file_bytes": 88,
+      "file_sha256": "bd25f5d5d0ade8e8ba9149ff1ec68cc8f3b6fbecb646829c3ee790cebafc90e1",
+      "uncompressed_len": 6,
+      "compressed_len": 6,
+      "uncompressed_payload_sha256": "5136a88b90341ee6ea81767c5e36099d3db813f7ae16ca4f2174184035c63769",
+      "compression": "none",
+      "capture_mode": "mobile_wireframe",
+      "has_crc32": false,
+      "deterministic_wire_bytes": true
+    }
+  ],
+  "invalid": [
+    {
+      "name": "bad_magic",
+      "file": "invalid/bad_magic.rtrp",
+      "description": "Magic bytes b\"XXXX\" instead of b\"RTRP\" (valid CRC)",
+      "file_bytes": 86,
+      "file_sha256": "02f45ba8dc20bb7e245dd0ef9d8ce2f47ffff80b4939956a8c5cb7f97f1c325c",
+      "expected_error": "invalid_magic"
+    },
+    {
+      "name": "bad_version",
+      "file": "invalid/bad_version.rtrp",
+      "description": "Unsupported protocol version 2 (valid CRC)",
+      "file_bytes": 86,
+      "file_sha256": "a491ed7ebe899839ef9e3d07052e311acc69f7e0def6e67865a87bb824f115d1",
+      "expected_error": "unsupported_version"
+    },
+    {
+      "name": "bad_crc32",
+      "file": "invalid/bad_crc32.rtrp",
+      "description": "Valid 01_empty_minimal.rtrp with flipped final CRC-32 byte",
+      "file_bytes": 86,
+      "file_sha256": "3617698681aa53ff8713c8ff468105233b62f266c3da2445f17ed73c105a3cfb",
+      "expected_error": "crc_mismatch"
+    },
+    {
+      "name": "reserved_flag_bit",
+      "file": "invalid/reserved_flag_bit.rtrp",
+      "description": "Reserved prefix flag bit 7 set (flags=0x90, valid CRC)",
+      "file_bytes": 86,
+      "file_sha256": "39eef1ff0da3df7f831d37d75587e8f06d42eddf03d1505299585c288e9387f6",
+      "expected_error": "reserved_flag_bit_set"
+    },
+    {
+      "name": "invalid_capture_mode",
+      "file": "invalid/invalid_capture_mode.rtrp",
+      "description": "Reserved capture_mode=3 (flags=0x1C, valid CRC)",
+      "file_bytes": 86,
+      "file_sha256": "f2e858077b92139d23bf826c1abf0b1d101d67d7f9d3a08efdf4e45d44a24dec",
+      "expected_error": "invalid_capture_mode"
+    },
+    {
+      "name": "header_uncompressed_over_cap",
+      "file": "invalid/header_uncompressed_over_cap.rtrp",
+      "description": "Header declares uncompressed_len = MAX_UNCOMPRESSED_LEN + 1 (valid CRC)",
+      "file_bytes": 86,
+      "file_sha256": "4ee2e7d7a6887c635421a474926d6c70a3b62d78e5332f9ff54a1efde0dd0e5b",
+      "expected_error": "uncompressed_too_large"
+    },
+    {
+      "name": "header_compressed_over_cap",
+      "file": "invalid/header_compressed_over_cap.rtrp",
+      "description": "Header declares compressed_len = MAX_COMPRESSED_LEN + 1 (O(1) rejection before reading payload)",
+      "file_bytes": 86,
+      "file_sha256": "efea9e72f49e2db060f5dc66cf6ebf9a444b401c41d1004904637316eadce64f",
+      "expected_error": "compressed_too_large"
+    },
+    {
+      "name": "zip_bomb_actual_overflow",
+      "file": "invalid/zip_bomb_actual_overflow.rtrp",
+      "description": "Deflate-raw zip bomb (2.2 MB zeros) with lying header claiming 1,024 bytes (valid CRC)",
+      "file_bytes": 2234,
+      "file_sha256": "611a6293292c603c5123ab360de7749442fde8c2eb648a1bc52d23e581d35380",
+      "expected_error": "decompressed_overflow"
+    },
+    {
+      "name": "zip_bomb_zstd_actual_overflow",
+      "file": "invalid/zip_bomb_zstd_actual_overflow.rtrp",
+      "description": "Zstd zip bomb (2.2 MB zeros) with header claiming 2 MiB exact cap (valid CRC)",
+      "file_bytes": 173,
+      "file_sha256": "363c5c9d88409a951a51ba0bb5fca57e7cb992a8cf4bc1f3ebb61e9c76fb402d",
+      "expected_error": "decompressed_overflow"
+    },
+    {
+      "name": "privacy_masked_with_text",
+      "file": "invalid/privacy_masked_with_text.rtrp",
+      "description": "WireframeNode sets BOTH NODE_FLAG_MASKED and NODE_FLAG_HAS_TEXT with secret text (valid CRC)",
+      "file_bytes": 137,
+      "file_sha256": "a9b89eeb13357d15cef0f1fd85c234a4d9f3484e46744d2bffa4d4bef382d319",
+      "expected_error": "privacy_violation"
+    },
+    {
+      "name": "truncated_payload",
+      "file": "invalid/truncated_payload.rtrp",
+      "description": "Header declares 64-byte payload + CRC-32 but frame ends after 10 payload bytes",
+      "file_bytes": 92,
+      "file_sha256": "7c3673879fd527ea51170bed2774250fbe171f654855f43b73b1eb6d084101e1",
+      "expected_error": "truncated"
+    },
+    {
+      "name": "privacy_secure_window_with_nodes",
+      "file": "invalid/privacy_secure_window_with_nodes.rtrp",
+      "description": "WindowSnapshot sets WIN_FLAG_SECURE=1 with non-empty nodes (valid CRC)",
+      "file_bytes": 109,
+      "file_sha256": "0fb9043dc534eb0ad4eb626f545f514ac5ecdd08c5a89726a16edba09b99fa1e",
+      "expected_error": "privacy_violation"
+    },
+    {
+      "name": "inconsistent_delta_flags",
+      "file": "invalid/inconsistent_delta_flags.rtrp",
+      "description": "DeltaFrame NodeUpdate sets CHG_FLAGS clearing NODE_FLAG_HAS_SCROLL while setting CHG_SCROLL (valid CRC)",
+      "file_bytes": 100,
+      "file_sha256": "f3f620be16824c4750670f7a622a5808681c4dbfc2191e4cfdbc023878112a54",
+      "expected_error": "inconsistent_delta_flags"
+    },
+    {
+      "name": "gzip_multimember_zip_bomb",
+      "file": "invalid/gzip_multimember_zip_bomb.rtrp",
+      "description": "RFC 1952 2-member gzip smuggling 2.2 MB zeros in member 2 behind valid 71-byte NDJSON member 1 (valid CRC)",
+      "file_bytes": 2340,
+      "file_sha256": "77e39ebfeea356f37d1414bd57892d186cdc2bcbf0e4bc26abf6e5d9f99668a0",
+      "expected_error": "decompressed_overflow"
+    }
+  ]
+}
