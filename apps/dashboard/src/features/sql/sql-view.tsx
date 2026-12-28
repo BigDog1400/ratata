@@ -6,12 +6,11 @@ import type { SqlQueryResponse, SqlTableSchema } from '../../api'
 import {
   Badge,
   Button,
-  Card,
   EmptyState,
   ErrorBanner,
   FieldLabel,
   LoadingState,
-  PageHeader,
+  SqlResultChart,
   VirtualDataTable,
   createV9ColumnHelper,
   extractErrorMessage,
@@ -27,9 +26,22 @@ import {
   validateSqlQueryInput,
 } from '../../lib'
 import { queryKeys, useApiClient, useAuth, useProject } from '../../state'
+import { WorkspaceSplitLayout } from '../analytics/query-builder-controls'
+import { SqlEditor } from './sql-editor'
+import {
+  appendSqlHistory,
+  clearSqlHistory,
+  deleteSqlSavedQuery,
+  loadSqlHistory,
+  loadSqlSavedQueries,
+  saveSqlQuery,
+} from './sql-history'
+import type { SqlHistoryEntry, SqlSavedQuery } from './sql-history'
 import { WarehousePanel } from './warehouse-panel'
 
 export type SqlTab = 'console' | 'warehouse'
+type ResultsViewMode = 'table' | 'chart' | 'split'
+type SqlInspectorTab = 'schema' | 'history' | 'saved'
 
 export interface SqlSearchParams {
   readonly tab?: SqlTab
@@ -163,9 +175,17 @@ function SqlViewContent({ projectId, search }: SqlViewContentProps) {
   const [sqlText, setSqlText] = useState(search.sql ?? DEFAULT_SQL_QUERY)
   const [paramsText, setParamsText] = useState('')
   const [limitText, setLimitText] = useState('500')
-  const [schemaOpen, setSchemaOpen] = useState(true)
+  const [paramsOpen, setParamsOpen] = useState(false)
+  const [resultsMode, setResultsMode] = useState<ResultsViewMode>('split')
+  const [inspectorTab, setInspectorTab] = useState<SqlInspectorTab>('schema')
+
   const [schemaSearch, setSchemaSearch] = useState('')
   const [expandedTables, setExpandedTables] = useState<ReadonlySet<string>>(() => new Set())
+  const [history, setHistory] = useState<readonly SqlHistoryEntry[]>(() => loadSqlHistory(projectId))
+  const [savedQueries, setSavedQueries] = useState<readonly SqlSavedQuery[]>(() =>
+    loadSqlSavedQueries(projectId),
+  )
+  const [saveTitle, setSaveTitle] = useState('')
 
   const [isRunning, setIsRunning] = useState(false)
   const [cancelledNotice, setCancelledNotice] = useState(false)
@@ -178,14 +198,12 @@ function SqlViewContent({ projectId, search }: SqlViewContentProps) {
   const userCancelledRef = useRef(false)
   const mountedRef = useRef(true)
 
-  // Sync incoming ?sql= search parameter
   useEffect(() => {
     if (search.sql !== undefined) {
       setSqlText(search.sql)
     }
   }, [search.sql])
 
-  // Abort any running query on unmount (StrictMode-safe)
   useEffect(() => {
     mountedRef.current = true
     return () => {
@@ -251,7 +269,7 @@ function SqlViewContent({ projectId, search }: SqlViewContentProps) {
             const isNull = raw === null || raw === undefined
             return (
               <span
-                className="inline-block max-w-[320px] truncate font-mono text-xs"
+                className="inline-block max-w-[320px] truncate font-mono text-xs tabular-nums"
                 title={info.getValue()}
                 style={{
                   color: isNull ? 'var(--text-muted)' : 'var(--text-primary)',
@@ -324,6 +342,13 @@ function SqlViewContent({ projectId, search }: SqlViewContentProps) {
       })
       if (mountedRef.current && abortControllerRef.current === controller) {
         setResult(response)
+        setHistory(
+          appendSqlHistory(projectId, {
+            sql: sqlText,
+            rowCount: response.row_count,
+            elapsedMs: response.elapsed_ms,
+          }),
+        )
       }
     } catch (err) {
       if (!mountedRef.current) {
@@ -370,6 +395,13 @@ function SqlViewContent({ projectId, search }: SqlViewContentProps) {
     triggerFileDownload(json, 'ratata-query-results.json', 'application/json;charset=utf-8')
   }
 
+  const handleSaveCurrentQuery = () => {
+    if (sqlText.trim().length === 0) return
+    const title = saveTitle.trim() || sqlText.trim().slice(0, 32)
+    setSavedQueries(saveSqlQuery(projectId, title, sqlText))
+    setSaveTitle('')
+  }
+
   const toggleTableExpanded = (key: string) => {
     setExpandedTables((prev) => {
       const next = new Set(prev)
@@ -407,7 +439,7 @@ function SqlViewContent({ projectId, search }: SqlViewContentProps) {
             return (
               <li
                 key={key}
-                className="rounded-lg p-2"
+                className="rounded-md px-2.5 py-2"
                 style={{
                   backgroundColor: 'var(--bg-elevated)',
                   border: '1px solid var(--border-subtle)',
@@ -416,10 +448,11 @@ function SqlViewContent({ projectId, search }: SqlViewContentProps) {
                 <div className="flex items-center justify-between gap-1.5">
                   <button
                     type="button"
-                    className="truncate text-left font-mono text-xs font-semibold hover:underline"
-                    style={{ color: 'var(--accent-fg)' }}
+                    className="min-w-0 truncate text-left font-mono text-xs font-medium hover:underline"
+                    style={{ color: 'var(--text-primary)' }}
                     onClick={() => insertIdentifier(table.name)}
                     title={`Insert ${table.name}`}
+                    translate="no"
                   >
                     {table.name}
                   </button>
@@ -437,8 +470,7 @@ function SqlViewContent({ projectId, search }: SqlViewContentProps) {
                       type="button"
                       aria-label={`Toggle columns for ${table.name}`}
                       onClick={() => toggleTableExpanded(key)}
-                      className="rounded px-1 text-[10px]"
-                      style={{ color: 'var(--text-secondary)' }}
+                      className="rt-btn-ghost rounded px-1 text-[10px]"
                     >
                       {isExpanded ? '▾' : '▸'}
                     </button>
@@ -450,18 +482,28 @@ function SqlViewContent({ projectId, search }: SqlViewContentProps) {
                   </div>
                 ) : null}
                 {isExpanded ? (
-                  <ul className="mt-2 space-y-0.5 border-t pt-1.5" style={{ borderColor: 'var(--border-subtle)' }}>
+                  <ul
+                    className="mt-2 space-y-0.5 border-t pt-1.5"
+                    style={{ borderColor: 'var(--border-subtle)' }}
+                  >
                     {table.columns.map((col) => (
-                      <li key={col.name} className="flex items-center justify-between gap-1 text-[11px]">
+                      <li
+                        key={col.name}
+                        className="flex items-center justify-between gap-1 text-[11px]"
+                      >
                         <button
                           type="button"
                           onClick={() => insertIdentifier(col.name)}
-                          className="truncate font-mono hover:underline"
-                          style={{ color: 'var(--text-primary)' }}
+                          className="min-w-0 truncate font-mono hover:underline"
+                          style={{ color: 'var(--accent-fg)' }}
+                          translate="no"
                         >
                           {col.name}
                         </button>
-                        <span className="shrink-0 font-mono text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                        <span
+                          className="shrink-0 font-mono text-[10px]"
+                          style={{ color: 'var(--text-muted)' }}
+                        >
                           {col.column_type}
                           {col.primary_key ? ' PK' : ''}
                         </span>
@@ -477,276 +519,473 @@ function SqlViewContent({ projectId, search }: SqlViewContentProps) {
     </div>
   )
 
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        title="SQL Console & Warehouse Sync"
-        subtitle="Execute read-only SQLite analytics queries and sync external PostgreSQL tables."
-        actions={
-          activeTab === 'console' ? (
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => setSchemaOpen((prev) => !prev)}
-            >
-              {schemaOpen ? 'Hide Schema' : 'Show Schema'}
-            </Button>
-          ) : undefined
-        }
-      />
-
-      <div
-        role="tablist"
-        aria-label="SQL and Warehouse tabs"
-        className="inline-flex rounded-xl p-1"
-        style={{
-          backgroundColor: 'var(--bg-elevated)',
-          border: '1px solid var(--border-default)',
-        }}
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'console'}
-          onClick={() => setTab('console')}
-          className="rounded-lg px-4 py-1.5 text-sm font-medium transition-colors"
-          style={
-            activeTab === 'console'
-              ? { backgroundColor: 'var(--accent)', color: '#ffffff' }
-              : { color: 'var(--text-secondary)' }
-          }
-        >
-          Read-Only SQL Console
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'warehouse'}
-          onClick={() => setTab('warehouse')}
-          className="rounded-lg px-4 py-1.5 text-sm font-medium transition-colors"
-          style={
-            activeTab === 'warehouse'
-              ? { backgroundColor: 'var(--accent)', color: '#ffffff' }
-              : { color: 'var(--text-secondary)' }
-          }
-        >
-          External Postgres Warehouse
-        </button>
+  const topBar = (
+    <div
+      className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-2.5"
+      style={{ borderColor: 'var(--border-subtle)' }}
+    >
+      <div className="flex flex-wrap items-center gap-2.5">
+        <div role="tablist" aria-label="SQL and Warehouse tabs" className="rt-segmented">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'console'}
+            data-active={activeTab === 'console' ? 'true' : undefined}
+            onClick={() => setTab('console')}
+            className="rt-segmented-btn"
+          >
+            Read-Only SQL Console
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'warehouse'}
+            data-active={activeTab === 'warehouse' ? 'true' : undefined}
+            onClick={() => setTab('warehouse')}
+            className="rt-segmented-btn"
+          >
+            External Postgres Warehouse
+          </button>
+        </div>
       </div>
 
       {activeTab === 'console' ? (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-          {schemaOpen ? (
-            <aside className="xl:col-span-3" data-testid="sql-schema-explorer">
-              <Card title="Schema Explorer" subtitle="Click table or column to insert">
-                <div className="space-y-3">
-                  <input
-                    type="search"
-                    aria-label="Filter schema tables and columns"
-                    className="rt-input text-xs"
-                    placeholder="Filter tables or columns…"
-                    value={schemaSearch}
-                    onChange={(e) => setSchemaSearch(e.target.value)}
-                  />
-                  {schemaQuery.isLoading ? (
-                    <LoadingState label="Loading schema…" compact />
-                  ) : schemaQuery.isError ? (
-                    <ErrorBanner
-                      title="Schema load failed"
-                      error={schemaQuery.error}
-                      onRetry={() => void schemaQuery.refetch()}
-                    />
-                  ) : (
-                    <div className="max-h-[540px] space-y-4 overflow-y-auto pr-1">
-                      {renderSchemaGroup('Analytics', filteredSchema.analytics, 'schema-group-analytics')}
-                      {renderSchemaGroup(
-                        'Synced Warehouse (wh_*)',
-                        filteredSchema.warehouse,
-                        'schema-group-warehouse',
-                      )}
-                    </div>
-                  )}
-                </div>
-              </Card>
-            </aside>
-          ) : null}
-
-          <div className={schemaOpen ? 'space-y-4 xl:col-span-9' : 'space-y-4 xl:col-span-12'}>
-            <Card
-              title="SQL Query Editor"
-              subtitle="Read-only SQLite authorizer enforced · Press Ctrl+Enter (or Cmd+Enter) to execute."
-              actions={
-                <div className="flex flex-wrap items-center gap-2">
-                  {isRunning ? (
-                    <Button size="sm" variant="danger" onClick={handleCancelQuery}>
-                      Cancel Query
-                    </Button>
-                  ) : null}
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    loading={isRunning}
-                    onClick={() => void handleRunQuery()}
-                  >
-                    Run Query
-                  </Button>
-                </div>
-              }
+        <div className="rt-segmented" role="group" aria-label="Results view mode">
+          {(
+            [
+              { id: 'table', label: 'Table' },
+              { id: 'chart', label: 'Chart' },
+              { id: 'split', label: 'Split' },
+            ] as const
+          ).map((mode) => (
+            <button
+              key={mode.id}
+              type="button"
+              aria-pressed={resultsMode === mode.id}
+              onClick={() => setResultsMode(mode.id)}
+              className="rt-segmented-btn"
             >
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                    Samples:
-                  </span>
-                  {sampleQueries.map((sample) => (
+              {mode.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  )
+
+  if (activeTab === 'warehouse') {
+    return (
+      <div className="flex min-h-[calc(100vh-3rem)] flex-col">
+        {topBar}
+        <div className="p-5">
+          <WarehousePanel
+            key={projectId}
+            projectId={projectId}
+            onQueryTable={(sqliteTable) => {
+              const nextSql = `SELECT * FROM ${sqliteTable} LIMIT 100`
+              setSqlText(nextSql)
+              setTab('console', nextSql)
+            }}
+          />
+        </div>
+      </div>
+    )
+  }
+
+  const inspectorPanel = (
+    <div className="flex h-full min-h-0 flex-col">
+      <div
+        className="flex shrink-0 items-center border-b px-3 py-2"
+        style={{ borderColor: 'var(--border-subtle)' }}
+      >
+        <div className="rt-segmented w-full" role="tablist" aria-label="SQL inspector tabs">
+          {(
+            [
+              { id: 'schema', label: 'Schema' },
+              { id: 'history', label: `History (${history.length})` },
+              { id: 'saved', label: `Saved (${savedQueries.length})` },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={inspectorTab === tab.id}
+              data-active={inspectorTab === tab.id ? 'true' : undefined}
+              onClick={() => setInspectorTab(tab.id)}
+              className="rt-segmented-btn flex-1 text-center"
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="rt-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-3.5">
+        {inspectorTab === 'schema' ? (
+          <div className="space-y-3" data-testid="sql-schema-explorer">
+            <input
+              type="search"
+              name="schema-search"
+              aria-label="Filter schema tables and columns"
+              autoComplete="off"
+              spellCheck={false}
+              className="rt-input w-full py-1.5 text-xs"
+              placeholder="Filter tables or columns…"
+              value={schemaSearch}
+              onChange={(e) => setSchemaSearch(e.target.value)}
+            />
+            {schemaQuery.isLoading ? (
+              <LoadingState label="Loading schema…" compact />
+            ) : schemaQuery.isError ? (
+              <ErrorBanner
+                title="Schema load failed"
+                error={schemaQuery.error}
+                onRetry={() => void schemaQuery.refetch()}
+              />
+            ) : (
+              <div className="space-y-4">
+                {renderSchemaGroup('Analytics', filteredSchema.analytics, 'schema-group-analytics')}
+                {renderSchemaGroup(
+                  'Synced Warehouse (wh_*)',
+                  filteredSchema.warehouse,
+                  'schema-group-warehouse',
+                )}
+              </div>
+            )}
+          </div>
+        ) : inspectorTab === 'history' ? (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span
+                className="text-[11px] font-semibold tracking-wider uppercase"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                Recent Executions
+              </span>
+              {history.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setHistory(clearSqlHistory(projectId))}
+                  className="rt-btn-ghost rounded px-2 py-0.5 text-[11px]"
+                >
+                  Clear
+                </button>
+              ) : null}
+            </div>
+            {history.length === 0 ? (
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                Run a query to record it in this project&apos;s local history.
+              </p>
+            ) : (
+              <ul className="space-y-1.5">
+                {history.map((item) => (
+                  <li key={item.id}>
                     <button
-                      key={sample.label}
                       type="button"
-                      onClick={() => setSqlText(sample.sql)}
-                      className="rounded-md px-2 py-1 text-xs transition-colors hover:opacity-85"
+                      onClick={() => setSqlText(item.sql)}
+                      className="w-full rounded-md p-2 text-left transition-colors hover:opacity-90"
                       style={{
                         backgroundColor: 'var(--bg-elevated)',
-                        border: '1px solid var(--border-default)',
-                        color: 'var(--text-secondary)',
+                        border: '1px solid var(--border-subtle)',
                       }}
                     >
-                      {sample.label}
+                      <div
+                        className="line-clamp-2 font-mono text-[11px]"
+                        style={{ color: 'var(--text-primary)' }}
+                        translate="no"
+                      >
+                        {item.sql}
+                      </div>
+                      <div
+                        className="mt-1 flex items-center gap-2 text-[10px] tabular-nums"
+                        style={{ color: 'var(--text-muted)' }}
+                      >
+                        <span>{item.rowCount} rows</span>
+                        <span>·</span>
+                        <span>{formatDurationMs(item.elapsedMs)}</span>
+                      </div>
                     </button>
-                  ))}
-                </div>
-
-                <textarea
-                  ref={editorRef}
-                  aria-label="SQL query editor"
-                  rows={6}
-                  className="rt-input w-full font-mono text-xs leading-relaxed"
-                  value={sqlText}
-                  onChange={(e) => setSqlText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-                      e.preventDefault()
-                      void handleRunQuery()
-                    }
-                  }}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <FieldLabel htmlFor="sql-save-title" label="Save current query">
+              <div className="flex items-center gap-1.5">
+                <input
+                  id="sql-save-title"
+                  name="sql-save-title"
+                  type="text"
+                  autoComplete="off"
+                  placeholder="Query name…"
+                  className="rt-input min-w-0 flex-1 py-1 text-xs"
+                  value={saveTitle}
+                  onChange={(e) => setSaveTitle(e.target.value)}
                 />
-
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-                  <div className="sm:col-span-3">
-                    <FieldLabel
-                      htmlFor="sql-params-input"
-                      label="Bind Parameters (Optional JSON Array or Object)"
-                    >
-                      <textarea
-                        id="sql-params-input"
-                        rows={2}
-                        className="rt-input w-full font-mono text-xs"
-                        placeholder='e.g. ["$pageview"] or {"event": "$pageview"}'
-                        value={paramsText}
-                        onChange={(e) => setParamsText(e.target.value)}
-                      />
-                    </FieldLabel>
-                  </div>
-                  <div className="sm:col-span-1">
-                    <FieldLabel htmlFor="sql-limit-input" label="Row Limit (1–1000)">
-                      <input
-                        id="sql-limit-input"
-                        type="number"
-                        min={1}
-                        max={1000}
-                        className="rt-input font-mono text-xs"
-                        value={limitText}
-                        onChange={(e) => setLimitText(e.target.value)}
-                      />
-                    </FieldLabel>
-                  </div>
-                </div>
-
-                {validationErrors.length > 0 ? (
-                  <div
-                    role="alert"
-                    className="rounded-lg px-3 py-2 text-xs"
-                    style={{
-                      backgroundColor: 'var(--danger-soft)',
-                      border: '1px solid var(--danger-border)',
-                      color: 'var(--danger-fg)',
-                    }}
-                  >
-                    {validationErrors.join(' · ')}
-                  </div>
-                ) : null}
-
-                {cancelledNotice ? (
-                  <div
-                    role="status"
-                    className="rounded-lg px-3 py-2 text-xs"
-                    style={{
-                      backgroundColor: 'var(--warning-soft)',
-                      border: '1px solid var(--warning-border)',
-                      color: 'var(--warning-fg)',
-                    }}
-                  >
-                    Query cancelled.
-                  </div>
-                ) : null}
-
-                {queryError !== null ? (
-                  <ErrorBanner title="Query Error" message={queryError} />
-                ) : null}
+                <Button size="sm" variant="secondary" onClick={handleSaveCurrentQuery}>
+                  Save
+                </Button>
               </div>
-            </Card>
+            </FieldLabel>
 
-            <Card
-              title="Query Results"
-              subtitle={
-                result !== null
-                  ? `${result.row_count} ${result.row_count === 1 ? 'row' : 'rows'} in ${formatDurationMs(result.elapsed_ms)}`
-                  : 'Run a read-only SELECT query to inspect tabular results.'
-              }
-              actions={
-                result !== null ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone="neutral">{formatDurationMs(result.elapsed_ms)}</Badge>
-                    <Badge tone="info">{result.row_count} rows</Badge>
-                    {result.truncated ? <Badge tone="warning">Truncated</Badge> : null}
-                    <Button size="sm" variant="secondary" onClick={handleExportCsv}>
-                      Export CSV
-                    </Button>
-                    <Button size="sm" variant="secondary" onClick={handleExportJson}>
-                      Export JSON
-                    </Button>
-                  </div>
-                ) : undefined
-              }
+            {savedQueries.length === 0 ? (
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                No saved SQL queries yet. Saved items also appear in the left sidebar.
+              </p>
+            ) : (
+              <ul className="space-y-1.5">
+                {savedQueries.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex items-start justify-between gap-2 rounded-md p-2"
+                    style={{
+                      backgroundColor: 'var(--bg-elevated)',
+                      border: '1px solid var(--border-subtle)',
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setSqlText(item.sql)}
+                      className="min-w-0 flex-1 text-left"
+                    >
+                      <div
+                        className="truncate text-xs font-medium hover:underline"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        {item.title}
+                      </div>
+                      <div
+                        className="mt-0.5 line-clamp-1 font-mono text-[10px]"
+                        style={{ color: 'var(--text-muted)' }}
+                        translate="no"
+                      >
+                        {item.sql}
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Delete saved query ${item.title}`}
+                      onClick={() => setSavedQueries(deleteSqlSavedQuery(projectId, item.id))}
+                      className="rt-btn-ghost shrink-0 rounded p-1"
+                    >
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M4 4l8 8M12 4l-8 8" />
+                      </svg>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+
+  return (
+    <WorkspaceSplitLayout inspector={inspectorPanel} inspectorLabel="SQL schema and history">
+      {topBar}
+
+      <div className="min-w-0 flex-1 space-y-4 p-5">
+        <section className="rt-surface space-y-2.5 rounded-lg p-3.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <h2
+              className="mr-1 text-xs font-semibold"
+              style={{ color: 'var(--text-primary)' }}
             >
-              {result === null ? (
-                <EmptyState
-                  title="No results yet"
-                  description="Execute a read-only SQL query above to inspect rows and export CSV or JSON."
+              SQL Query Editor
+            </h2>
+            <span className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+              Samples:
+            </span>
+            {sampleQueries.map((sample) => (
+              <button
+                key={sample.label}
+                type="button"
+                onClick={() => setSqlText(sample.sql)}
+                className="rounded px-2 py-0.5 text-[11px] font-medium transition-colors"
+                style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                {sample.label}
+              </button>
+            ))}
+          </div>
+
+          <SqlEditor
+            value={sqlText}
+            onChange={setSqlText}
+            onRun={() => void handleRunQuery()}
+            tables={schemaQuery.data?.tables ?? []}
+            height={136}
+            textareaRef={editorRef}
+          />
+
+          {paramsOpen ? (
+            <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-4">
+              <div className="sm:col-span-3">
+                <FieldLabel htmlFor="sql-params-input" label="Bind Parameters (JSON)">
+                  <textarea
+                    id="sql-params-input"
+                    rows={2}
+                    spellCheck={false}
+                    className="rt-input w-full font-mono text-xs"
+                    placeholder='e.g. ["$pageview"] or {"event": "$pageview"}…'
+                    value={paramsText}
+                    onChange={(e) => setParamsText(e.target.value)}
+                  />
+                </FieldLabel>
+              </div>
+              <div className="sm:col-span-1">
+                <FieldLabel htmlFor="sql-limit-input" label="Row Limit (1–1000)">
+                  <input
+                    id="sql-limit-input"
+                    type="number"
+                    min={1}
+                    max={1000}
+                    className="rt-input w-full font-mono text-xs tabular-nums"
+                    value={limitText}
+                    onChange={(e) => setLimitText(e.target.value)}
+                  />
+                </FieldLabel>
+              </div>
+            </div>
+          ) : null}
+
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px]"
+            style={{ color: 'var(--text-muted)' }}
+          >
+            <span>Read-only SQLite authorizer · Ctrl+Enter / Cmd+Enter to run</span>
+            <div className="flex items-center gap-2">
+              <span className="font-mono tabular-nums">Limit: {limitText || '500'}</span>
+              <button
+                type="button"
+                aria-expanded={paramsOpen}
+                onClick={() => setParamsOpen((prev) => !prev)}
+                className="rt-btn-ghost rounded-md px-2 py-1 text-xs"
+              >
+                {paramsOpen ? 'Hide Params' : 'Params & Limit'}
+              </button>
+              {isRunning ? (
+                <Button size="sm" variant="danger" onClick={handleCancelQuery}>
+                  Cancel Query
+                </Button>
+              ) : null}
+              <Button
+                size="sm"
+                variant="primary"
+                loading={isRunning}
+                onClick={() => void handleRunQuery()}
+              >
+                Run Query
+              </Button>
+            </div>
+          </div>
+
+          {validationErrors.length > 0 ? (
+            <div
+              role="alert"
+              className="rounded-md px-3 py-2 text-xs"
+              style={{
+                backgroundColor: 'var(--danger-soft)',
+                border: '1px solid var(--danger-border)',
+                color: 'var(--danger-fg)',
+              }}
+            >
+              {validationErrors.join(' · ')}
+            </div>
+          ) : null}
+
+          {cancelledNotice ? (
+            <div
+              role="status"
+              className="rounded-md px-3 py-2 text-xs"
+              style={{
+                backgroundColor: 'var(--warning-soft)',
+                border: '1px solid var(--warning-border)',
+                color: 'var(--warning-fg)',
+              }}
+            >
+              Query cancelled.
+            </div>
+          ) : null}
+
+          {queryError !== null ? (
+            <ErrorBanner title="Query Error" message={queryError} />
+          ) : null}
+        </section>
+
+        <section className="rt-surface space-y-3 rounded-lg p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+                Results
+              </h2>
+              <p className="text-xs tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                {result !== null
+                  ? `${result.row_count} ${result.row_count === 1 ? 'row' : 'rows'} in ${formatDurationMs(result.elapsed_ms)}`
+                  : 'Run a read-only SELECT query to inspect data and visualize numeric columns.'}
+              </p>
+            </div>
+            {result !== null ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone="neutral">{formatDurationMs(result.elapsed_ms)}</Badge>
+                <Badge tone="neutral">{result.row_count} rows</Badge>
+                {result.truncated ? <Badge tone="warning">Truncated</Badge> : null}
+                <Button size="sm" variant="secondary" onClick={handleExportCsv}>
+                  Export CSV
+                </Button>
+                <Button size="sm" variant="secondary" onClick={handleExportJson}>
+                  Export JSON
+                </Button>
+              </div>
+            ) : null}
+          </div>
+
+          {result === null ? (
+            <EmptyState
+              title="No results yet"
+              description="Execute a read-only SQL query above to inspect rows and export CSV or JSON."
+            />
+          ) : (
+            <div className="space-y-4">
+              {resultsMode === 'chart' || resultsMode === 'split' ? (
+                <SqlResultChart
+                  columns={result.columns}
+                  rows={result.rows}
+                  height={resultsMode === 'split' ? 230 : 320}
                 />
-              ) : (
+              ) : null}
+              {resultsMode === 'table' || resultsMode === 'split' ? (
                 <VirtualDataTable
                   data={resultRows}
                   columns={resultColumns}
-                  height={420}
+                  height={resultsMode === 'split' ? 320 : 460}
                   estimateRowHeight={38}
                   getRowId={(row) => String(row.rowIndex)}
                   emptyTitle="Query returned 0 rows"
                 />
-              )}
-            </Card>
-          </div>
-        </div>
-      ) : (
-        <WarehousePanel
-          key={projectId}
-          projectId={projectId}
-          onQueryTable={(sqliteTable) => {
-            const nextSql = `SELECT * FROM ${sqliteTable} LIMIT 100`
-            setSqlText(nextSql)
-            setTab('console', nextSql)
-          }}
-        />
-      )}
-    </div>
+              ) : null}
+            </div>
+          )}
+        </section>
+      </div>
+    </WorkspaceSplitLayout>
   )
 }

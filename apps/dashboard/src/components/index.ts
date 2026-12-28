@@ -4,9 +4,12 @@ export { AuthGate } from './auth-gate'
 export type { AuthGateProps } from './auth-gate'
 export {
   AreaLineChart,
+  CHART_SERIES_PALETTE,
   FunnelStepsChart,
   GaugeBar,
   HorizontalBarChart,
+  SqlResultChart,
+  inferSqlChartConfig,
 } from './charts'
 export type {
   AreaLineChartProps,
@@ -15,6 +18,11 @@ export type {
   GaugeBarProps,
   HorizontalBarChartProps,
   HorizontalBarItem,
+  InferredSqlChartConfig,
+  LegendSummaryMode,
+  SeriesChartMode,
+  SqlChartKind,
+  SqlResultChartProps,
 } from './charts'
 export { DataTable, createV9ColumnHelper, v9TableFeatures } from './data-table'
 export type { DataTableProps, V9ColumnDefList, V9TableFeatures } from './data-table'

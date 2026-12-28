@@ -91,13 +91,14 @@ export function VirtualDataTable<TData extends RowData>({
   const lastVirtual = virtualItems[virtualItems.length - 1]
   const paddingBottom = lastVirtual !== undefined ? Math.max(0, totalSize - lastVirtual.end) : 0
   const colCount = Math.max(1, table.getAllLeafColumns().length)
+  const effectiveHeight = Math.min(height, Math.max(96, rows.length * estimateRowHeight + 42))
 
   return (
     <div
       ref={scrollRef}
-      className="overflow-auto rounded-lg"
+      className="rt-scrollbar overflow-auto rounded-md"
       style={{
-        height: `${height}px`,
+        height: `${effectiveHeight}px`,
         border: '1px solid var(--border-subtle)',
       }}
     >
