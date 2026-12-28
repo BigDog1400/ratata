@@ -58,6 +58,10 @@ export function ThemeProvider({ defaultTheme = 'dark', children }: ThemeProvider
     if (typeof document !== 'undefined') {
       document.documentElement.dataset.theme = theme
       document.documentElement.style.colorScheme = theme
+      const meta = document.querySelector('meta[name="theme-color"]')
+      if (meta !== null) {
+        meta.setAttribute('content', theme === 'dark' ? '#0A0A0C' : '#FAFAFA')
+      }
     }
   }, [theme])
 

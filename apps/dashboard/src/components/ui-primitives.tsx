@@ -21,7 +21,7 @@ export type SemanticTone = 'neutral' | 'accent' | 'success' | 'warning' | 'dange
 const BADGE_TONE_STYLES: Readonly<Record<SemanticTone, { bg: string; border: string; fg: string }>> = {
   neutral: {
     bg: 'var(--bg-subtle)',
-    border: 'var(--border-default)',
+    border: 'var(--border-subtle)',
     fg: 'var(--text-secondary)',
   },
   accent: {
@@ -61,7 +61,7 @@ export function Badge({ tone = 'neutral', children, className = '' }: BadgeProps
   const colors = BADGE_TONE_STYLES[tone]
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${className}`}
+      className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${className}`}
       style={{
         backgroundColor: colors.bg,
         border: `1px solid ${colors.border}`,
@@ -93,46 +93,22 @@ export function Button({
   style,
   ...rest
 }: ButtonProps) {
-  const sizeClass = size === 'sm' ? 'px-2.5 py-1.5 text-xs' : 'px-3.5 py-2 text-sm'
-  let variantStyle: Record<string, string>
-  switch (variant) {
-    case 'primary':
-      variantStyle = {
-        backgroundColor: 'var(--accent)',
-        color: '#ffffff',
-        border: '1px solid transparent',
-      }
-      break
-    case 'danger':
-      variantStyle = {
-        backgroundColor: 'var(--danger-soft)',
-        color: 'var(--danger-fg)',
-        border: '1px solid var(--danger-border)',
-      }
-      break
-    case 'ghost':
-      variantStyle = {
-        backgroundColor: 'transparent',
-        color: 'var(--text-secondary)',
-        border: '1px solid transparent',
-      }
-      break
-    case 'secondary':
-    default:
-      variantStyle = {
-        backgroundColor: 'var(--bg-elevated)',
-        color: 'var(--text-primary)',
-        border: '1px solid var(--border-default)',
-      }
-      break
-  }
+  const sizeClass = size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-xs sm:text-sm'
+  const variantClass =
+    variant === 'primary'
+      ? 'rt-btn-primary'
+      : variant === 'danger'
+        ? 'rt-btn-danger'
+        : variant === 'ghost'
+          ? 'rt-btn-ghost'
+          : 'rt-btn-secondary'
 
   return (
     <button
       type={type}
       disabled={disabled === true || loading}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${sizeClass} ${className}`}
-      style={{ ...variantStyle, ...style }}
+      className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md font-medium disabled:cursor-not-allowed disabled:opacity-50 ${variantClass} ${sizeClass} ${className}`}
+      style={style}
       {...rest}
     >
       {loading ? (
@@ -155,11 +131,11 @@ export interface PageHeaderProps {
 
 export function PageHeader({ title, subtitle, badge, actions }: PageHeaderProps) {
   return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <h1
-            className="text-xl font-semibold tracking-tight sm:text-2xl"
+            className="text-lg font-semibold tracking-tight sm:text-xl"
             style={{ color: 'var(--text-primary)' }}
           >
             {title}
@@ -167,7 +143,7 @@ export function PageHeader({ title, subtitle, badge, actions }: PageHeaderProps)
           {badge}
         </div>
         {subtitle !== undefined ? (
-          <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
+          <p className="mt-0.5 text-xs sm:text-sm" style={{ color: 'var(--text-secondary)' }}>
             {subtitle}
           </p>
         ) : null}
@@ -199,10 +175,10 @@ export function Card({
   const padClass = padding === 'none' ? '' : padding === 'sm' ? 'p-4' : 'p-5'
   const hasHeader = title !== undefined || subtitle !== undefined || actions !== undefined
   return (
-    <section className={`rt-surface rounded-xl ${className}`}>
+    <section className={`rt-surface rounded-lg ${className}`}>
       {hasHeader ? (
         <div
-          className="flex flex-wrap items-start justify-between gap-3 px-5 py-3.5"
+          className="flex flex-wrap items-start justify-between gap-3 px-4 py-3"
           style={{ borderBottom: '1px solid var(--border-subtle)' }}
         >
           <div className="min-w-0">
@@ -235,31 +211,17 @@ export interface StatCardProps {
   readonly tone?: SemanticTone
 }
 
-export function StatCard({ label, value, subtext, badge, tone }: StatCardProps) {
-  const accentColor =
-    tone === 'success'
-      ? 'var(--success)'
-      : tone === 'warning'
-        ? 'var(--warning)'
-        : tone === 'danger'
-          ? 'var(--danger)'
-          : tone === 'accent'
-            ? 'var(--accent)'
-            : undefined
-
+export function StatCard({ label, value, subtext, badge }: StatCardProps) {
   return (
-    <div
-      className="rt-surface rounded-xl p-4"
-      style={accentColor !== undefined ? { borderTop: `2px solid ${accentColor}` } : undefined}
-    >
+    <div className="rt-surface rounded-lg px-4 py-3.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium tracking-wide uppercase" style={{ color: 'var(--text-muted)' }}>
+        <span className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
           {label}
         </span>
         {badge}
       </div>
       <div
-        className="mt-2 text-2xl font-semibold tracking-tight tabular-nums"
+        className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums"
         style={{ color: 'var(--text-primary)' }}
       >
         {value}
@@ -282,7 +244,7 @@ export interface EmptyStateProps {
 export function EmptyState({ title, description, action }: EmptyStateProps) {
   return (
     <div
-      className="flex flex-col items-center justify-center rounded-xl px-6 py-10 text-center"
+      className="flex flex-col items-center justify-center rounded-lg px-6 py-10 text-center"
       style={{
         backgroundColor: 'var(--bg-elevated)',
         border: '1px dashed var(--border-default)',
@@ -311,23 +273,23 @@ export interface ErrorBannerProps {
 export function ErrorBanner({
   error,
   message,
-  title = 'Something went wrong',
+  title = 'Request failed',
   onRetry,
 }: ErrorBannerProps) {
   const detail = message ?? extractErrorMessage(error)
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-start justify-between gap-3 rounded-xl px-4 py-3 text-sm"
+      className="flex flex-wrap items-start justify-between gap-3 rounded-lg px-4 py-3 text-sm"
       style={{
         backgroundColor: 'var(--danger-soft)',
         border: '1px solid var(--danger-border)',
         color: 'var(--danger-fg)',
       }}
     >
-      <div>
-        <div className="font-semibold">{title}</div>
-        <div className="mt-0.5 text-xs opacity-90">{detail}</div>
+      <div className="min-w-0">
+        <div className="text-xs font-semibold">{title}</div>
+        <div className="mt-0.5 text-xs break-words opacity-90">{detail}</div>
       </div>
       {onRetry !== undefined ? (
         <Button size="sm" variant="secondary" onClick={onRetry}>
@@ -347,14 +309,15 @@ export function LoadingState({ label = 'Loading…', compact = false }: LoadingS
   return (
     <div
       role="status"
-      className={`flex items-center justify-center gap-2.5 ${compact ? 'py-4' : 'py-12'}`}
+      aria-live="polite"
+      className={`flex items-center justify-center gap-2 ${compact ? 'py-4' : 'py-10'}`}
       style={{ color: 'var(--text-secondary)' }}
     >
       <span
-        className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+        className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent"
         aria-hidden="true"
       />
-      <span className="text-sm">{label}</span>
+      <span className="text-xs">{label}</span>
     </div>
   )
 }
@@ -408,7 +371,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/65 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-black/60 p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           onClose()
@@ -419,18 +382,18 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`flex max-h-[90vh] w-full flex-col rounded-2xl ${MODAL_WIDTH_CLASS[maxWidth]}`}
+        className={`flex max-h-[90vh] w-full flex-col overscroll-contain rounded-xl ${MODAL_WIDTH_CLASS[maxWidth]}`}
         style={{
           backgroundColor: 'var(--bg-surface)',
           boxShadow: 'var(--shadow-modal)',
         }}
       >
         <div
-          className="flex items-start justify-between gap-4 px-6 py-4"
+          className="flex items-start justify-between gap-4 px-5 py-4"
           style={{ borderBottom: '1px solid var(--border-subtle)' }}
         >
-          <div>
-            <h2 id={titleId} className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
+          <div className="min-w-0">
+            <h2 id={titleId} className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
               {title}
             </h2>
             {subtitle !== undefined ? (
@@ -440,13 +403,23 @@ export function Modal({
             ) : null}
           </div>
           <Button size="sm" variant="ghost" aria-label="Close modal" onClick={onClose}>
-            ✕
+            <svg
+              viewBox="0 0 16 16"
+              className="h-3.5 w-3.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M4 4l8 8M12 4l-8 8" />
+            </svg>
           </Button>
         </div>
-        <div className="overflow-y-auto px-6 py-4">{children}</div>
+        <div className="rt-scrollbar overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
         {footer !== undefined ? (
           <div
-            className="flex items-center justify-end gap-2 px-6 py-3.5"
+            className="flex items-center justify-end gap-2 px-5 py-3"
             style={{ borderTop: '1px solid var(--border-subtle)' }}
           >
             {footer}
@@ -457,7 +430,7 @@ export function Modal({
   )
 }
 
-export type DateRangePreset = '-7d' | '-30d' | '-90d' | 'custom'
+export type DateRangePreset = '-1d' | '-7d' | '-14d' | '-30d' | '-90d' | 'custom'
 
 export interface DateRangeValue {
   readonly preset: DateRangePreset
@@ -476,9 +449,12 @@ function formatIsoDateInput(date: Date): string {
   return `${year}-${month}-${day}`
 }
 
-export function createDefaultDateRange(preset: Exclude<DateRangePreset, 'custom'> = '-30d'): DateRangeValue {
+export function createDefaultDateRange(
+  preset: Exclude<DateRangePreset, 'custom'> = '-30d',
+): DateRangeValue {
   const now = new Date()
-  const days = preset === '-7d' ? 7 : preset === '-90d' ? 90 : 30
+  const days =
+    preset === '-1d' ? 1 : preset === '-7d' ? 7 : preset === '-14d' ? 14 : preset === '-90d' ? 90 : 30
   const start = new Date(now.getTime() - days * 86_400_000)
   return {
     preset,
@@ -521,7 +497,9 @@ export interface DateRangePickerProps {
 }
 
 const DATE_PRESETS: readonly { readonly key: Exclude<DateRangePreset, 'custom'>; readonly label: string }[] = [
+  { key: '-1d', label: 'Today' },
   { key: '-7d', label: '7D' },
+  { key: '-14d', label: '14D' },
   { key: '-30d', label: '30D' },
   { key: '-90d', label: '90D' },
 ]
@@ -548,12 +526,12 @@ export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
     setCustomEnd(nextEnd)
     const bounds = parseDateBoundsMs(nextStart, nextEnd)
     if (bounds === null) {
-      setValidationError('Use YYYY-MM-DD start and end dates')
+      setValidationError('Enter valid YYYY-MM-DD start and end dates')
       return
     }
     const validation = validateDateRangeMs(bounds.fromMs, bounds.toMs)
     if (!validation.valid) {
-      setValidationError(validation.errors[0]?.message ?? 'Invalid date range')
+      setValidationError(validation.errors[0]?.message ?? 'Choose an end date after the start date')
       return
     }
     setValidationError(null)
@@ -569,43 +547,24 @@ export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
   }
 
   return (
-    <div className="flex flex-col items-end gap-1.5">
-      <div
-        className="inline-flex flex-wrap items-center gap-1 rounded-lg p-1"
-        style={{
-          backgroundColor: 'var(--bg-elevated)',
-          border: '1px solid var(--border-default)',
-        }}
-      >
-        {DATE_PRESETS.map((preset) => {
-          const active = value.preset === preset.key
-          return (
-            <button
-              key={preset.key}
-              type="button"
-              onClick={() => selectPreset(preset.key)}
-              aria-pressed={active}
-              className="rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
-              style={
-                active
-                  ? { backgroundColor: 'var(--accent)', color: '#ffffff' }
-                  : { color: 'var(--text-secondary)' }
-              }
-            >
-              {preset.label}
-            </button>
-          )
-        })}
+    <div className="flex flex-wrap items-center gap-2">
+      <div role="group" aria-label="Date range presets" className="rt-segmented">
+        {DATE_PRESETS.map((preset) => (
+          <button
+            key={preset.key}
+            type="button"
+            onClick={() => selectPreset(preset.key)}
+            aria-pressed={value.preset === preset.key}
+            className="rt-segmented-btn cursor-pointer"
+          >
+            {preset.label}
+          </button>
+        ))}
         <button
           type="button"
           onClick={() => applyCustom(customStart, customEnd)}
           aria-pressed={value.preset === 'custom'}
-          className="rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
-          style={
-            value.preset === 'custom'
-              ? { backgroundColor: 'var(--accent)', color: '#ffffff' }
-              : { color: 'var(--text-secondary)' }
-          }
+          className="rt-segmented-btn cursor-pointer"
         >
           Custom
         </button>
@@ -614,23 +573,27 @@ export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
           <input
             type="date"
+            name="date_range_start"
+            autoComplete="off"
             aria-label="Start date"
-            className="rt-input py-1 text-xs"
+            className="rt-input py-1 text-xs tabular-nums"
             value={customStart}
             onChange={(event) => applyCustom(event.target.value, customEnd)}
           />
           <span style={{ color: 'var(--text-muted)' }}>to</span>
           <input
             type="date"
+            name="date_range_end"
+            autoComplete="off"
             aria-label="End date"
-            className="rt-input py-1 text-xs"
+            className="rt-input py-1 text-xs tabular-nums"
             value={customEnd}
             onChange={(event) => applyCustom(customStart, event.target.value)}
           />
         </div>
       ) : null}
       {validationError !== null ? (
-        <p role="alert" className="text-xs" style={{ color: 'var(--danger-fg)' }}>
+        <p role="alert" aria-live="polite" className="text-xs" style={{ color: 'var(--danger-fg)' }}>
           {validationError}
         </p>
       ) : null}
@@ -740,21 +703,23 @@ export function JsonViewer({ data, maxHeight = '280px', label }: JsonViewerProps
 
   return (
     <div
-      className="overflow-hidden rounded-lg"
+      className="overflow-hidden rounded-md"
       style={{
         backgroundColor: 'var(--bg-input)',
-        border: '1px solid var(--border-default)',
+        border: '1px solid var(--border-subtle)',
       }}
     >
       <div
         className="flex items-center justify-between px-3 py-1.5 text-xs"
         style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-muted)' }}
       >
-        <span className="font-mono">{label ?? 'JSON'}</span>
+        <span className="font-mono" translate="no">
+          {label ?? 'JSON'}
+        </span>
         <CopyButton text={formatted} size="sm" />
       </div>
       <pre
-        className="overflow-auto p-3 font-mono text-xs leading-relaxed"
+        className="rt-scrollbar overflow-auto p-3 font-mono text-xs leading-relaxed"
         style={{ maxHeight, color: 'var(--text-primary)' }}
       >
         {formatted}
@@ -781,7 +746,7 @@ export function FieldLabel({
   children,
 }: FieldLabelProps) {
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1">
       <label
         htmlFor={htmlFor}
         className="text-xs font-medium"
@@ -789,7 +754,7 @@ export function FieldLabel({
       >
         {label}
         {required ? (
-          <span className="ml-0.5" style={{ color: 'var(--danger)' }}>
+          <span className="ml-0.5" style={{ color: 'var(--danger)' }} aria-hidden="true">
             *
           </span>
         ) : null}
@@ -824,14 +789,14 @@ export function ToggleSwitch({ checked, onChange, disabled = false, label }: Tog
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+      className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-[background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50"
       style={{
-        backgroundColor: checked ? 'var(--success)' : 'var(--bg-subtle)',
-        border: `1px solid ${checked ? 'var(--success-border)' : 'var(--border-strong)'}`,
+        backgroundColor: checked ? 'var(--accent)' : 'var(--bg-subtle)',
+        border: `1px solid ${checked ? 'var(--accent-border)' : 'var(--border-strong)'}`,
       }}
     >
       <span
-        className="inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform"
+        className="inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform duration-150"
         style={{
           transform: checked ? 'translateX(17px)' : 'translateX(2px)',
         }}

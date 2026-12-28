@@ -295,16 +295,26 @@ async fn spa_serves_index_head_etag_304_and_all_embedded_assets() {
         assert!(cond.bytes().await.unwrap().is_empty());
     }
 
-    // 5. Verify ALL 18 embedded `/assets/*` files are served cleanly with accurate MIME types.
-    let all_assets: Vec<String> = embedded_asset_paths()
+    // 5. Verify ALL embedded `/assets/*` files match `apps/dashboard/dist/assets` and are served cleanly with accurate MIME types.
+    let mut all_assets: Vec<String> = embedded_asset_paths()
         .into_iter()
         .filter(|p| p.starts_with("assets/"))
         .collect();
+    all_assets.sort();
+    let dist_assets_dir =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/dashboard/dist/assets");
+    let mut disk_assets: Vec<String> = std::fs::read_dir(&dist_assets_dir)
+        .unwrap_or_else(|e| panic!("failed to read {}: {e}", dist_assets_dir.display()))
+        .map(|entry| {
+            let entry = entry.unwrap();
+            format!("assets/{}", entry.file_name().to_string_lossy())
+        })
+        .collect();
+    disk_assets.sort();
+    assert!(!disk_assets.is_empty(), "expected non-empty dist/assets");
     assert_eq!(
-        all_assets.len(),
-        18,
-        "expected all 18 dashboard assets embedded, got {:?}",
-        all_assets
+        all_assets, disk_assets,
+        "embedded assets must match apps/dashboard/dist/assets exactly"
     );
     for rel in &all_assets {
         let url = srv.url(&format!("/{rel}"));
