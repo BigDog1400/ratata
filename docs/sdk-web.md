@@ -36,12 +36,12 @@ pnpm --filter @ratata/web build && pnpm --filter @ratata/web check:bundle-size
 
 ## 2. Installation & Quickstart
 
-Install the versioned tarball directly from [GitHub Releases](https://github.com/BigDog1400/ratata/releases/tag/web-v0.1.0). The SDK is distributed as one ESM package, without a registry publication.
+Install the versioned tarball directly from [GitHub Releases](https://github.com/BigDog1400/ratata/releases/tag/web-v0.1.1). The SDK is distributed as one ESM package, without a registry publication.
 
 ```bash
-npm install --save-exact https://github.com/BigDog1400/ratata/releases/download/web-v0.1.0/ratata-web-0.1.0.tgz
+npm install --save-exact https://github.com/BigDog1400/ratata/releases/download/web-v0.1.1/ratata-web-0.1.1.tgz
 # or
-pnpm add https://github.com/BigDog1400/ratata/releases/download/web-v0.1.0/ratata-web-0.1.0.tgz
+pnpm add https://github.com/BigDog1400/ratata/releases/download/web-v0.1.1/ratata-web-0.1.1.tgz
 ```
 
 Commit your lockfile to pin the downloaded bytes. The archive includes the JavaScript and declarations for `@ratata/core` and `@ratata/replay-protocol`. npm resolves the public dependencies (`@rrweb/record`, `@rrweb/types`, `fflate` and `fzstd`) from the registry. Importing `@ratata/web` leaves the recorder unloaded until `startReplay()`. Import `@ratata/web/replay` directly only when you want to load the engine yourself.
@@ -178,7 +178,7 @@ secondary.init('rat_pk_project_b', {
 | `ready` | `ready()` | `Promise<void>` | Resolves once initial asynchronous storage hydration (`IndexedDB` / `localStorage`) completes. |
 | `shutdown` | `shutdown(options?: { readonly flush?: boolean })` | `Promise<void>` | Detaches browser listeners, stops replay, optionally flushes remaining queued events when `{ flush: true }` is passed (opt-in — calling `await ratataWeb.shutdown()` with no options does **not** flush queued events), and closes IndexedDB handles cleanly. |
 | `getStorageTier` | `getStorageTier()` | `StorageTier` | Returns the active persistence tier: `'indexeddb' \| 'localstorage' \| 'memory'`. |
-| `flushOnUnload` | `flushOnUnload(options: UnloadFlushOptions)` | `void` | Synchronously drains queued events (and final replay chunks when `{ isFinal: true }`) via `navigator.sendBeacon` or keepalive `fetch`. Automatically wired to `pagehide` and `visibilitychange`. |
+| `flushOnUnload` | `flushOnUnload(options: UnloadFlushOptions)` | `void` | While online, synchronously drains queued events (and final replay chunks when `{ isFinal: true }`) via `navigator.sendBeacon` or keepalive `fetch`. Automatically wired to `pagehide` and `visibilitychange`. |
 
 ---
 
@@ -207,7 +207,7 @@ secondary.init('rat_pk_project_b', {
 | `preloadFeatureFlags` | `boolean` | `true` | Automatically evaluate flags on `init()` and after `identify()` / `group()` / `reset()`. |
 | `sendFeatureFlagEvents` | `boolean` | `true` | Emit deduplicated `$feature_flag_called` exposure events on flag reads. |
 | `persistence` | `'storage' \| 'memory'` | `'storage'` | Use persistent browser storage chain or purely in-memory storage. |
-| `storagePrefix` | `string` | `'ratata'` | Namespace prefix for storage keys (`<prefix>:<apiKey>:state` / `queue`). |
+| `storagePrefix` | `string` | `'ratata'` | Namespace prefix for storage keys (`<prefix>:<apiKey>:state` and `<prefix>:<apiKey>:queue:<uuid>`). |
 | `capturePageview` | `boolean` | `true` | Automatically capture `$pageview` on `init()` in browser environments. |
 | `capturePageleave` | `boolean` | `true` | Automatically capture `$pageleave` on `pagehide` / final unload. |
 | `keepalive` | `boolean` | `true` | Use `fetch(..., { keepalive: true })` for `/api/v1/batch` within the shared keepalive byte budget. |
@@ -232,12 +232,16 @@ On initialization (when `persistence !== 'memory'`), `@ratata/web` automatically
 
 Check the active tier anytime with `ratataWeb.getStorageTier()`.
 
+Starting with `0.1.1`, the built-in browser stores keep each analytics event under its own UUID. Opening the SDK upgrades the `0.1.0` queue in place and preserves those UUIDs. Reconnecting also reloads pending events from closed tabs. When Web Locks are available, tabs take turns draining the shared queue. Otherwise two tabs may submit the same UUID, which [Ratata deduplicates per project](./protocol.md).
+
+While offline, `pagehide` and `visibilitychange` leave analytics and replay buffers untouched even when `sendBeacon` would accept the data. Pending analytics survive a reload in IndexedDB or localStorage. Replay frames stay in memory and can be sent if the page stays open until connectivity returns. Closing or reloading the page discards unsent replay frames.
+
 ### Keepalive Byte Budget & `sendBeacon` Unload Priority
 
 Browsers enforce a shared **64 KiB (`65,536 B`)** limit across all in-flight `fetch(..., { keepalive: true })` and `navigator.sendBeacon()` requests per origin. `@ratata/web` protects against silent browser rejections:
 
 - **Shared Keepalive Budget (`52,428 B`)**: `globalKeepaliveBudget` caps concurrent keepalive `fetch` reservations at **80% of 64 KiB (`52,428 B`)**, falling back automatically to standard non-keepalive `fetch` when full.
-- **Zero-Preflight Unload Beacons**: On `pagehide` and `visibilitychange` (`hidden`), `flushOnUnload()` serializes queued analytics batches as `text/plain` to `POST /api/v1/batch?api_key=<rat_pk_...>` (a CORS-simple request that avoids `OPTIONS` preflight during page teardown).
+- **Zero-Preflight Unload Beacons**: While online, `flushOnUnload()` handles `pagehide` and `visibilitychange` (`hidden`) and serializes queued analytics batches as `text/plain` to `POST /api/v1/batch?api_key=<rat_pk_...>` (a CORS-simple request that avoids `OPTIONS` preflight during page teardown).
 - **Strict Analytics-Before-Replay Priority**: `flushOnUnload()` always reserves remaining beacon bytes for queued analytics events **first**, and only uses leftover byte budget for final Session Replay chunks (`isFinal: true`).
 
 ---

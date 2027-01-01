@@ -15,6 +15,7 @@ import type {
   QueuedEventEntry,
   RatataSdkError,
   Rng,
+  StorageAdapter,
   Transport,
   TransportBatchResult,
 } from './types.js'
@@ -111,6 +112,7 @@ export function createQueueCore(
   online: boolean,
   deferPersist: boolean,
   onError?: (error: RatataSdkError) => void,
+  eventStore?: StorageAdapter['eventStore'],
 ): QueueCoreTuple {
   let entries: EntryTuple[] = []
   let totalBytes = 0
@@ -126,6 +128,7 @@ export function createQueueCore(
   let timer: unknown
   let batchLimit = maxBatchSize
   let disposed = false
+  let refreshBeforeFlush = false
 
   const err = (
     code: RatataSdkError['code'],
@@ -136,7 +139,7 @@ export function createQueueCore(
   }
 
   const persist = (): void => {
-    if (disposed || !persistToStorage || deferPersist) return
+    if (disposed || !persistToStorage || deferPersist || eventStore) return
     if (!entries.length) removeItem(queueKey)
     else setItem(queueKey, JSON.stringify(entries.map((e) => e[1])))
   }
@@ -144,7 +147,9 @@ export function createQueueCore(
   const enforceBounds = (): void => {
     let evicted = 0
     while (entries.length > maxQueueEvents || totalBytes > maxQueueBytes) {
-      totalBytes -= entries.shift()![2]
+      const entry = entries.shift()!
+      totalBytes -= entry[2]
+      eventStore?.remove(entry[1].uuid)
       evicted++
     }
     if (evicted) err('queue_evicted', `evicted:${evicted}`)
@@ -171,9 +176,55 @@ export function createQueueCore(
   const ackPendingEvents = (entryIds: ReadonlyArray<number>): number => {
     const idSet = new Set(entryIds)
     let removed = 0
-    entries = entries.filter((e) => !idSet.has(e[0]) || ((totalBytes -= e[2]), removed++, false))
+    entries = entries.filter(([id, event, bytes]) => {
+      if (!idSet.has(id)) return true
+      totalBytes -= bytes
+      removed++
+      eventStore?.remove(event.uuid)
+      return false
+    })
     if (removed) persist()
     return removed
+  }
+
+  const hydrate = (persistedEvents: ReadonlyArray<IngestEvent>, beforeRead?: Set<string>): void => {
+    const wasDeferred = deferPersist
+    deferPersist = false
+    if (!persistedEvents.length && !beforeRead) {
+      if (wasDeferred && entries.length) persist()
+      return
+    }
+    if (eventStore && wasDeferred) refreshBeforeFlush = true
+    const seen = new Set<string>()
+    const prev = entries
+    const byUuid = eventStore ? new Map(prev.map((entry) => [entry[1].uuid, entry])) : undefined
+    entries = []
+    totalBytes = 0
+
+    const add = (ev: IngestEvent, existing?: EntryTuple): void => {
+      if (seen.has(ev.uuid)) return
+      const b = existing ? existing[2] : utf8ByteLength(JSON.stringify(ev))
+      if (b > maxQueueBytes) {
+        eventStore?.remove(ev.uuid)
+        return
+      }
+      seen.add(ev.uuid)
+      entries.push(existing ?? [nextId++, ev, b])
+      totalBytes += b
+    }
+
+    // Preserve captures and acknowledgements made while the shared store was being read.
+    for (const ev of persistedEvents) {
+      const existing = byUuid?.get(ev.uuid)
+      if (beforeRead?.has(ev.uuid) && !existing) continue
+      add(ev, existing)
+    }
+    for (const entry of prev) {
+      if (!beforeRead?.has(entry[1].uuid)) add(entry[1], entry)
+    }
+
+    enforceBounds()
+    persist()
   }
 
   const flush = (options?: FlushOptions, unpause?: boolean): Promise<void> => {
@@ -187,11 +238,17 @@ export function createQueueCore(
       done = resolve
     })
     inFlight = run
-    void (async () => {
+    const drain = async () => {
       try {
-        let m = mode
+        let m = Math.max(mode, again)
         for (;;) {
           again = 0
+          if (refreshBeforeFlush && eventStore && online && !disposed) {
+            refreshBeforeFlush = false
+            const beforeRead = new Set(entries.map((entry) => entry[1].uuid))
+            const snapshot = await eventStore.refresh()
+            if (snapshot && !disposed) hydrate(snapshot, beforeRead)
+          }
           while (!disposed && online && entries.length) {
             if (retryPaused) {
               if (!m) break
@@ -301,7 +358,16 @@ export function createQueueCore(
         inFlight = undefined
         done()
       }
-    })()
+    }
+
+    if (refreshBeforeFlush && online && eventStore?.withLock) {
+      void eventStore.withLock(drain).catch(() => {
+        // A denied lock must not stall delivery. Retries keep the same UUID.
+        if (inFlight === run) void drain()
+      })
+    } else {
+      void drain()
+    }
     return run
   }
 
@@ -314,38 +380,13 @@ export function createQueueCore(
         return false
       }
       entries.push([nextId++, event, bytes])
+      if (!disposed) eventStore?.put(event)
       totalBytes += bytes
       enforceBounds()
       persist()
       return true
     },
-    (persistedEvents) => {
-      const wasDeferred = deferPersist
-      deferPersist = false
-      if (!persistedEvents.length) {
-        if (wasDeferred && entries.length) persist()
-        return
-      }
-      const seen = new Set<string>()
-      const prev = entries
-      entries = []
-      totalBytes = 0
-
-      const add = (ev: IngestEvent, existing?: EntryTuple): void => {
-        if (seen.has(ev.uuid)) return
-        const b = existing ? existing[2] : utf8ByteLength(JSON.stringify(ev))
-        if (b > maxQueueBytes) return
-        seen.add(ev.uuid)
-        entries.push(existing ?? [nextId++, ev, b])
-        totalBytes += b
-      }
-
-      for (const ev of persistedEvents) add(ev)
-      for (const entry of prev) add(entry[1], entry)
-
-      enforceBounds()
-      persist()
-    },
+    hydrate,
     () => entries.map(([entryId, event, byteSize]) => ({ entryId, event, byteSize })),
     ackPendingEvents,
     (sender) => {
@@ -376,6 +417,7 @@ export function createQueueCore(
     flush,
     (nextOnline, auto = true) => {
       if (online === nextOnline && !(nextOnline && retryPaused)) return
+      if (!online && nextOnline && auto && eventStore) refreshBeforeFlush = true
       online = nextOnline
       if (!nextOnline) {
         clearTimer()

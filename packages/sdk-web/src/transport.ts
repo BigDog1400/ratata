@@ -95,6 +95,9 @@ export function flushUnload(
   replay: UnloadReplaySource | undefined,
   isFinal: boolean,
 ): UnloadFlushReport {
+  // A browser can accept a beacon while offline without ever delivering it.
+  if (c.online === false) return { analytics: 0, events: 0, dropped: 0, kept: 0, replay: 0 }
+
   const [rawBase, rawQ = ''] = (c.host ?? 'http://localhost:8080').split('#')[0]!.split(/\?(.*)/s)
   const base = normalizeHost(rawBase!)
   const qs = `?${[
@@ -117,7 +120,7 @@ export function flushUnload(
   let dropped = 0
   let kept = 0
   let replayCount = 0
-  let stop = !beacon && c.online === false
+  let stop = false
 
   const send = (path: string, data: string | Uint8Array, len: number): boolean | void => {
     const url = `${base}${path}${qs}`

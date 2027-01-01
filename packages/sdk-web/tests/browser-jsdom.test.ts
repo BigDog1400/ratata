@@ -27,71 +27,7 @@ import {
   WebReplayController,
 } from '../src/replay/index.js'
 import type { BinaryFetchLike, BrowserRuntimeEnv, FetchResponseLike } from '../src/types.js'
-import { FakeClock, SeededRng } from './test-helpers.js'
-
-function makeFakeIdbFactory(): IDBFactory {
-  const dbs = new Map<string, Map<string, Map<string, string>>>()
-  const fire = <T>(req: Record<string, unknown>, result: T): void => {
-    queueMicrotask(() => {
-      req['result'] = result
-      ;(req['onsuccess'] as (() => void) | undefined)?.()
-    })
-  }
-  return {
-    open(name: string) {
-      const req: Record<string, unknown> = {}
-      queueMicrotask(() => {
-        let stores = dbs.get(name)
-        const isNew = !stores
-        if (!stores) {
-          stores = new Map()
-          dbs.set(name, stores)
-        }
-        const db = {
-          objectStoreNames: { contains: (s: string) => stores!.has(s) },
-          createObjectStore(s: string) {
-            stores!.set(s, new Map())
-            return {}
-          },
-          transaction(s: string) {
-            const kv = stores!.get(s)!
-            return {
-              objectStore: () => ({
-                getAllKeys() {
-                  const r: Record<string, unknown> = {}
-                  fire(r, [...kv.keys()])
-                  return r
-                },
-                getAll() {
-                  const r: Record<string, unknown> = {}
-                  fire(r, [...kv.values()])
-                  return r
-                },
-                put(v: string, k: string) {
-                  const r: Record<string, unknown> = {}
-                  kv.set(k, v)
-                  fire(r, k)
-                  return r
-                },
-                delete(k: string) {
-                  const r: Record<string, unknown> = {}
-                  kv.delete(k)
-                  fire(r, undefined)
-                  return r
-                },
-              }),
-            }
-          },
-          close() {},
-        }
-        req['result'] = db
-        if (isNew) (req['onupgradeneeded'] as (() => void) | undefined)?.()
-        ;(req['onsuccess'] as (() => void) | undefined)?.()
-      })
-      return req as unknown as IDBOpenDBRequest
-    },
-  } as unknown as IDBFactory
-}
+import { FakeClock, makeFakeIdbFactory, SeededRng } from './test-helpers.js'
 
 afterEach(async () => {
   await ratataWeb.shutdown()
@@ -287,7 +223,14 @@ describe('@ratata/web jsdom browser & real rrweb integration', () => {
     expect(names).toContain('persisted_before_reload')
     expect(names).toContain('early_before_hydrate')
 
-    // Dispatch real jsdom pagehide -> auto-captures $pageleave and flushes via text/plain Blob sendBeacon
+    // The offline pageleave joins the queue. Only an online unload may send a beacon.
+    window.dispatchEvent(new Event('pagehide'))
+    expect(beaconPayloads).toHaveLength(0)
+    expect(c2.peekPendingEvents().map(({ event }) => event.event)).toEqual([...names, '$pageleave'])
+    c2.setOnline(true)
+    await c2.flush()
+    expect(c2.getQueueSize()).toBe(0)
+    c2.capture('online_before_pagehide')
     window.dispatchEvent(new Event('pagehide'))
     expect(beaconPayloads.length).toBeGreaterThanOrEqual(1)
     expect(beaconPayloads[0]!.url).toBe('https://ingest.ratata.test/api/v1/batch?api_key=rat_pk_persist_1')
@@ -303,7 +246,7 @@ describe('@ratata/web jsdom browser & real rrweb integration', () => {
     expect(isBrowserEnvironment({})).toBe(false)
 
     const ssrCtx = extractBrowserContext({})
-    expect(ssrCtx).toEqual({ $lib: '@ratata/web', $lib_version: '0.1.0' })
+    expect(ssrCtx).toEqual({ $lib: '@ratata/web', $lib_version: '0.1.1' })
 
     const vp = readBrowserViewport({
       window: {
@@ -2774,5 +2717,3 @@ describe('@ratata/web jsdom browser & real rrweb integration', () => {
     }
   })
 })
-
-

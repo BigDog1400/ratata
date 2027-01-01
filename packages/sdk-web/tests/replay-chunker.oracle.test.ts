@@ -238,7 +238,7 @@ oracleProperty({
             header.viewport_h !== 720 ||
             header.density_x100 !== 200 ||
             header.orientation !== 'landscape_left' ||
-            header.sdk_ver !== 'web-0.1.0' ||
+            header.sdk_ver !== 'web-0.1.1' ||
             header.window_id !== item.windowId ||
             payload.data.length !== item.evCount
           ) {
@@ -315,7 +315,7 @@ oracleProperty({
         ],
       )
       const constantsPinnedOk =
-        WEB_REPLAY_SDK_VER === 'web-0.1.0' &&
+        WEB_REPLAY_SDK_VER === 'web-0.1.1' &&
         DEFAULT_MAX_CHUNK_UNCOMPRESSED_BYTES === 262_144 &&
         DEFAULT_MAX_EVENTS_PER_CHUNK === 200
 

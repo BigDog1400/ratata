@@ -20,7 +20,7 @@ function getObs(trace: ReadonlyArray<Observation>, checkpoint: string): unknown 
 }
 
 const SPEC_SDK_NAME = '@ratata/web'
-const SPEC_SDK_VERSION = '0.1.0'
+const SPEC_SDK_VERSION = '0.1.1'
 const SPEC_MAX_UA_LEN = 512
 const SPEC_UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'] as const
 

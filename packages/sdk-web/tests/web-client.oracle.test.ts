@@ -762,6 +762,17 @@ oracleProperty({
             const wasActive = client.isReplayActive()
             client.capture('before_unload')
             emitWin('pagehide', { persisted: a.persisted })
+            if (!curOnline) {
+              if (
+                beacons.length !== beaconBefore ||
+                replayUnloadFlags.length !== unloadBefore ||
+                !client.peekPendingEvents().some(({ event }) => event.event === 'before_unload')
+              ) {
+                unloadContractOk = false
+              }
+              pageleaveSentSinceInit = true
+              continue
+            }
             if (beacons.length > beaconBefore) {
               const sent = beacons[beaconBefore]!
               const payloadText = sent.data instanceof Blob ? await sent.data.text() : String(sent.data)
@@ -1627,7 +1638,7 @@ oracleProperty({
           optReplayOnlineVals.length === 1 &&
           optReplayOnlineVals[0] === false
 
-        // Offline overflow: sendBeacon fails, queue > 0, online === false -> MUST NOT trigger super.flush()
+        // Offline unload skips both the beacon and the asynchronous fallback.
         const origOptReady = optWebClient.ready.bind(optWebClient)
         let optReadyCalls = 0
         optWebClient.ready = () => {
@@ -1642,7 +1653,7 @@ oracleProperty({
         for (let i = 0; i < 8; i++) await Promise.resolve()
         const webOfflineNoFallbackOk =
           optInDidNotAutoRestartReplay &&
-          optBeacons === 1 &&
+          optBeacons === 0 &&
           optFetches === 0 &&
           optReadyCalls === 0 &&
           optWebClient.getQueueSize() === 1

@@ -16,7 +16,7 @@ import {
 } from '@ratata/replay-protocol'
 import { sanitizeLoneSurrogates, type RrwebEventLike } from './masking.js'
 
-export const WEB_REPLAY_SDK_VER = 'web-0.1.0'
+export const WEB_REPLAY_SDK_VER = 'web-0.1.1'
 export const DEFAULT_MAX_CHUNK_UNCOMPRESSED_BYTES = 262_144
 export const DEFAULT_MAX_EVENTS_PER_CHUNK = 200
 

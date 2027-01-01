@@ -144,6 +144,14 @@ export interface StorageAdapter {
   removeItem(key: string): void | Promise<void>
   clear?(): void | Promise<void>
   ready?(): Promise<void>
+  /** Shared stores persist individual events so one writer cannot replace another writer's queue. */
+  readonly eventStore?: {
+    load(): ReadonlyArray<IngestEvent>
+    refresh(): Promise<ReadonlyArray<IngestEvent> | undefined>
+    withLock?(drain: () => Promise<void>): Promise<void>
+    put(event: IngestEvent): void
+    remove(uuid: string): void
+  }
 }
 
 export interface StorageKeys {

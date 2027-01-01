@@ -90,6 +90,7 @@ export class RatataWebClient extends RatataClient {
         ls,
         clock,
         c.idbOpenTimeoutMs,
+        env.navigator?.locks,
       )
     }
     const cfg: WebCfgState = (this.#s.c = { ...c, apiKey: key, env, clock, online, budget, storage })

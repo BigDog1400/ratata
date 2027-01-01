@@ -89,3 +89,67 @@ export class SeededRng implements Rng {
     for (let i = 0; i < target.length; i++) target[i] = Math.floor(this.nextFloat() * 256)
   }
 }
+
+export function makeFakeIdbFactory(): IDBFactory {
+  const dbs = new Map<string, Map<string, Map<string, string>>>()
+  const fire = <T>(req: Record<string, unknown>, result: T): void => {
+    queueMicrotask(() => {
+      req['result'] = result
+      ;(req['onsuccess'] as (() => void) | undefined)?.()
+    })
+  }
+  return {
+    open(name: string) {
+      const req: Record<string, unknown> = {}
+      queueMicrotask(() => {
+        let stores = dbs.get(name)
+        const isNew = !stores
+        if (!stores) {
+          stores = new Map()
+          dbs.set(name, stores)
+        }
+        const db = {
+          objectStoreNames: { contains: (s: string) => stores!.has(s) },
+          createObjectStore(s: string) {
+            stores!.set(s, new Map())
+            return {}
+          },
+          transaction(s: string) {
+            const kv = stores!.get(s)!
+            return {
+              objectStore: () => ({
+                getAllKeys() {
+                  const r: Record<string, unknown> = {}
+                  fire(r, [...kv.keys()])
+                  return r
+                },
+                getAll() {
+                  const r: Record<string, unknown> = {}
+                  fire(r, [...kv.values()])
+                  return r
+                },
+                put(v: string, k: string) {
+                  const r: Record<string, unknown> = {}
+                  kv.set(k, v)
+                  fire(r, k)
+                  return r
+                },
+                delete(k: string) {
+                  const r: Record<string, unknown> = {}
+                  kv.delete(k)
+                  fire(r, undefined)
+                  return r
+                },
+              }),
+            }
+          },
+          close() {},
+        }
+        req['result'] = db
+        if (isNew) (req['onupgradeneeded'] as (() => void) | undefined)?.()
+        ;(req['onsuccess'] as (() => void) | undefined)?.()
+      })
+      return req as unknown as IDBOpenDBRequest
+    },
+  } as unknown as IDBFactory
+}

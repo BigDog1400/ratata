@@ -1,7 +1,7 @@
 import type { BrowserRuntimeEnv, CleanPropertyMap, PropertyMap } from './types.js'
 
 export const SDK_NAME = '@ratata/web'
-export const SDK_VERSION = '0.1.0'
+export const SDK_VERSION = '0.1.1'
 export const MAX_USER_AGENT_LEN = 512
 export const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'] as const
 

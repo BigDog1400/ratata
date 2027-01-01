@@ -196,6 +196,7 @@ export interface BrowserRuntimeEnv extends GlobalRuntimeEnv {
   readonly navigator?: {
     readonly userAgent?: string
     readonly onLine?: boolean
+    readonly locks?: Pick<LockManager, 'request'>
     readonly sendBeacon?: SendBeaconLike
   }
   readonly location?: { readonly href?: string; readonly pathname?: string; readonly host?: string }

@@ -183,6 +183,7 @@ export class RatataClient {
       if (this.#gen(gen)) this.#s.i?.(e)
     }
     const st = createSafeStorage(c.storage ?? createMemoryStorage(), onErr)
+    const eventStore = persist ? c.storage?.eventStore : undefined
     const pfx = `${c.storagePrefix ?? 'ratata'}:${key}:`
     const transport =
       c.transport ?? createFetchCore(host, c.requestTimeoutMs ?? 10_000, clock, c.runtimeEnv)
@@ -233,6 +234,7 @@ export class RatataClient {
         c.online ?? true,
         persist,
         onErr,
+        eventStore,
       ),
       u: createFlagCore(clock, onErr),
       v: c.replayController,
@@ -341,7 +343,7 @@ export class RatataClient {
           this.#s.K = true
           replayCtxChanged = true
         }
-        this.#s.t[2](parsePersistedQueue(rawQueue))
+        this.#s.t[2](eventStore?.load() ?? parsePersistedQueue(rawQueue))
         if (!this.#gen(gen)) return
         if (this.#s.H) this.#persistState()
         if (this.#s.Q || (this.#s.J && this.#s.n)) this.#syncOn(!this.#s.Q)
@@ -353,7 +355,7 @@ export class RatataClient {
       const load = (): Promise<void> | void => {
         if (!this.#gen(gen)) return
         const s = st[2](`${pfx}state`)
-        const q = st[2](`${pfx}queue`)
+        const q = eventStore ? null : st[2](`${pfx}queue`)
         return isPromiseLike<string | null>(s) || isPromiseLike<string | null>(q)
           ? Promise.all([s, q]).then(([rs, rq]) => finish(rs, rq))
           : finish(s, q)

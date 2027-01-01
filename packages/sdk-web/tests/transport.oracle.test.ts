@@ -988,7 +988,7 @@ oracleProperty({
         undefined,
         false,
       )
-      // Wave 2 F-04 + Wave 3 W3-4: online === false blocks no-beacon fetch fallback & skips replay drain (even on empty analytics queue), while sendBeacon and online fetch still flush replay!
+      // Offline unload must leave both queues intact even if the browser would accept a beacon.
       let offNoBeaconFetches = 0
       let offNoBeaconAcks = 0
       let offNoBeaconReplayCalls = 0
@@ -1043,12 +1043,13 @@ oracleProperty({
         },
         false,
       )
+      let offlineBeaconCalls = 0
       const offWithBeaconRep = flushUnload(
         {
           apiKey: 'pk_off_b',
           host: 'https://ingest.test',
           online: false,
-          env: { sendBeacon: () => true },
+          env: { sendBeacon: () => { offlineBeaconCalls++; return true } },
           budget: createKeepaliveBudget(),
           clock: new FakeClock(1_700_000_000_000),
         },
@@ -1073,9 +1074,10 @@ oracleProperty({
         offNoBeaconRep.events === 0 &&
         offNoBeaconRep.replay === 0 &&
         offNoBeaconEmptyQRep.replay === 0 &&
-        offWithBeaconRep.analytics === 1 &&
-        offWithBeaconRep.events === 1 &&
-        offWithBeaconRep.replay === 1
+        offlineBeaconCalls === 0 &&
+        offWithBeaconRep.analytics === 0 &&
+        offWithBeaconRep.events === 0 &&
+        offWithBeaconRep.replay === 0
 
       const edgesOk =
         hostQueryOk &&
