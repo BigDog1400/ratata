@@ -100,7 +100,7 @@ export function SettingsView() {
     <div className="space-y-6">
       <PageHeader
         title="Settings & API Keys"
-        subtitle="Manage project retention settings, create new projects, and issue scoped SDK, Admin, and MCP API keys."
+        subtitle="Review project settings, create a project or manage access keys."
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -111,7 +111,7 @@ export function SettingsView() {
               description="Create a project using the form on the right to get started."
             />
           ) : (
-            <dl className="grid grid-cols-2 gap-4 text-sm">
+            <dl className="grid grid-cols-2 gap-4 text-sm [overflow-wrap:anywhere]">
               <div>
                 <dt className="text-xs" style={{ color: 'var(--text-muted)' }}>
                   Project ID
@@ -156,7 +156,7 @@ export function SettingsView() {
           )}
         </Card>
 
-        <Card title="Create New Project" subtitle="Provision a separate analytics and flags workspace">
+        <Card title="Create New Project" subtitle="Keep events and flags separate for each app or environment.">
           <form
             onSubmit={(event) => {
               event.preventDefault()

@@ -20,6 +20,8 @@ const CORE_PERF_BACKFILL_VERSION: i64 = 2;
 const CORE_BITMAP_BACKFILL_VERSION: i64 = 3;
 /// `core.db` M4 migration version for `idx_replay_segments_staging` and `session_persons`.
 pub const CORE_M4_REPLAY_VERSION: i64 = 4;
+/// Project report definitions and board layouts in `core.db`.
+pub const CORE_DASHBOARD_VERSION: i64 = 5;
 /// Current `events.db` schema migration version (stored in `PRAGMA user_version`).
 pub const EVENTS_SCHEMA_VERSION: i64 = 1;
 
@@ -701,6 +703,49 @@ pub fn migrate_core(conn: &mut Connection) -> Result<(), StorageError> {
     }
 
     migrate_v4_m4_replay_if_needed(conn)?;
+    if current < CORE_DASHBOARD_VERSION {
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        tx.execute_batch(
+            "CREATE TABLE IF NOT EXISTS dashboard_reports (
+                project_id  INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+                id          TEXT NOT NULL,
+                title       TEXT NOT NULL,
+                kind        TEXT NOT NULL CHECK (kind IN ('insights', 'funnel', 'retention')),
+                settings    TEXT NOT NULL CHECK (json_valid(settings)),
+                updated_at  TEXT NOT NULL,
+                PRIMARY KEY (project_id, id)
+             );
+             CREATE TABLE IF NOT EXISTS dashboard_boards (
+                project_id  INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+                id          TEXT NOT NULL,
+                name        TEXT NOT NULL COLLATE NOCASE,
+                color       TEXT NOT NULL,
+                date_range  TEXT CHECK (date_range IS NULL OR json_valid(date_range)),
+                PRIMARY KEY (project_id, id),
+                UNIQUE (project_id, name)
+             );
+             CREATE TABLE IF NOT EXISTS dashboard_board_items (
+                project_id  INTEGER NOT NULL,
+                board_id    TEXT NOT NULL,
+                report_id   TEXT NOT NULL,
+                position    INTEGER NOT NULL,
+                wide        INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (project_id, board_id, report_id),
+                FOREIGN KEY (project_id, board_id)
+                    REFERENCES dashboard_boards(project_id, id) ON DELETE CASCADE,
+                FOREIGN KEY (project_id, report_id)
+                    REFERENCES dashboard_reports(project_id, id) ON DELETE CASCADE
+             ) WITHOUT ROWID;
+             CREATE INDEX IF NOT EXISTS idx_dashboard_items_report
+                ON dashboard_board_items (project_id, report_id);",
+        )?;
+        tx.execute(
+            "INSERT OR IGNORE INTO schema_migrations (version, name, applied_at_ms)
+             VALUES (?1, 'v5_dashboard_reports_and_boards', ?2)",
+            params![CORE_DASHBOARD_VERSION, Utc::now().timestamp_millis()],
+        )?;
+        tx.commit()?;
+    }
 
     Ok(())
 }

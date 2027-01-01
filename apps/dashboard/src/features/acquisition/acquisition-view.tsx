@@ -1,8 +1,8 @@
+import { Globe2, Link2, PanelTop, UserPlus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { AcquisitionResponse, AcquisitionRow } from '../../api'
 import {
-  Button,
   Card,
   DataTable,
   DateRangePicker,
@@ -88,7 +88,7 @@ function AcquisitionViewContent({ projectId }: AcquisitionViewContentProps) {
         acqColumnHelper.accessor('value', {
           header: 'Value',
           cell: (info) => (
-            <span className="font-mono text-xs font-medium" style={{ color: 'var(--text-primary)' }}>
+            <span className="text-[13px] font-medium [overflow-wrap:anywhere]" style={{ color: 'var(--text-primary)' }}>
               {info.getValue() || '(direct / none)'}
             </span>
           ),
@@ -96,13 +96,13 @@ function AcquisitionViewContent({ projectId }: AcquisitionViewContentProps) {
         acqColumnHelper.accessor('events', {
           header: 'Events',
           cell: (info) => (
-            <span className="font-mono tabular-nums">{formatCompactNumber(info.getValue())}</span>
+            <span className="tabular-nums">{formatCompactNumber(info.getValue())}</span>
           ),
         }),
         acqColumnHelper.accessor('new_persons', {
           header: 'New Persons',
           cell: (info) => (
-            <span className="font-mono tabular-nums">{formatCompactNumber(info.getValue())}</span>
+            <span className="tabular-nums">{formatCompactNumber(info.getValue())}</span>
           ),
         }),
         acqColumnHelper.accessor('share_pct', {
@@ -143,7 +143,7 @@ function AcquisitionViewContent({ projectId }: AcquisitionViewContentProps) {
     <div className="space-y-6">
       <PageHeader
         title="Acquisition"
-        subtitle="Attribution across UTM parameters, referring domains, and landing pages."
+        subtitle="See which sources, campaigns and landing pages bring in new users."
         actions={<DateRangePicker value={dateRange} onChange={setDateRange} />}
       />
 
@@ -157,8 +157,9 @@ function AcquisitionViewContent({ projectId }: AcquisitionViewContentProps) {
         />
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <StatCard
+              icon={<Link2 size={16} />}
               label="Top UTM Source"
               value={topSource?.value ?? '—'}
               subtext={
@@ -169,6 +170,8 @@ function AcquisitionViewContent({ projectId }: AcquisitionViewContentProps) {
               tone="accent"
             />
             <StatCard
+              icon={<Globe2 size={16} />}
+              tone="info"
               label="Top Referrer"
               value={topReferrer?.value ?? '—'}
               subtext={
@@ -178,16 +181,19 @@ function AcquisitionViewContent({ projectId }: AcquisitionViewContentProps) {
               }
             />
             <StatCard
+              icon={<PanelTop size={16} />}
+              tone="warning"
               label="Top Landing Page"
               value={topLanding?.value ?? '—'}
               subtext={
                 topLanding !== undefined
-                  ? `${formatCompactNumber(topLanding.new_persons)} new persons`
+                  ? `${formatCompactNumber(topLanding.new_persons)} new users`
                   : 'No landing page data'
               }
             />
             <StatCard
-              label="New Persons (Tab)"
+              icon={<UserPlus size={16} />}
+              label="New users"
               value={formatCompactNumber(totalNewPersons)}
               subtext={`${activeRows.length} distinct values`}
               tone="success"
@@ -197,22 +203,23 @@ function AcquisitionViewContent({ projectId }: AcquisitionViewContentProps) {
           <div
             role="tablist"
             aria-label="Acquisition dimensions"
-            className="flex flex-wrap items-center gap-1.5"
+            className="rt-segmented max-w-full flex-wrap"
           >
             {ACQUISITION_TABS.map((tab) => {
               const selected = activeTab === tab.key
               const count = getTabRows(acquisitionQuery.data, tab.key).length
               return (
-                <Button
+                <button
                   key={tab.key}
+                  type="button"
                   role="tab"
                   aria-selected={selected}
-                  size="sm"
-                  variant={selected ? 'primary' : 'secondary'}
+                  className="rt-segmented-btn"
+                  data-active={selected}
                   onClick={() => setActiveTab(tab.key)}
                 >
                   {tab.label} ({count})
-                </Button>
+                </button>
               )
             })}
           </div>
@@ -220,7 +227,7 @@ function AcquisitionViewContent({ projectId }: AcquisitionViewContentProps) {
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
             <Card
               title="Top 10 Distribution"
-              subtitle="Ranked by attributed event count"
+              subtitle="Ranked by number of events"
               className="xl:col-span-5"
             >
               <HorizontalBarChart
@@ -235,7 +242,7 @@ function AcquisitionViewContent({ projectId }: AcquisitionViewContentProps) {
 
             <Card
               title="Attribution Breakdown"
-              subtitle="Click column headers to sort ascending or descending"
+              subtitle="Event volume and new users by channel"
               className="xl:col-span-7"
             >
               <DataTable

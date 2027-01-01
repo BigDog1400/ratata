@@ -92,6 +92,7 @@ describe('Analytics Views 1-6 & Virtual Table UI', () => {
     // Configure Trends Explorer with sum + math_property + breakdown
     const eventInput = mounted.container.querySelector('#trend-event') as HTMLInputElement
     const mathSelect = mounted.container.querySelector('#trend-math') as HTMLSelectElement
+    await clickElement(findButtonByText(mounted.container, 'Breakdown'))
     const breakdownInput = mounted.container.querySelector('#trend-breakdown') as HTMLInputElement
 
     await setInputValue(eventInput, 'checkout_completed')
@@ -117,6 +118,7 @@ describe('Analytics Views 1-6 & Virtual Table UI', () => {
           breakdown: 'plan',
           breakdown_type: 'event',
         }),
+        expect.objectContaining({ signal: expect.anything() }),
       )
       expect(mounted!.container.textContent).toContain('enterprise')
     })
@@ -220,6 +222,11 @@ describe('Analytics Views 1-6 & Virtual Table UI', () => {
       expect(mounted!.container.textContent).toContain('Funnel Builder')
     })
 
+    // The suggested steps are real project events. Users can also enter a custom event.
+    const secondStep = mounted.container.querySelector<HTMLInputElement>('input[aria-label="Step 2 event"]')!
+    expect(secondStep.value).toBe('feature_used')
+    await setInputValue(secondStep, 'signup')
+
     // Add 3rd step
     const addStepBtn = findButtonByText(mounted.container, '+ Add Step')
     await clickElement(addStepBtn)
@@ -253,6 +260,7 @@ describe('Analytics Views 1-6 & Virtual Table UI', () => {
             expect.objectContaining({ event: 'purchase' }),
           ]),
         }),
+        expect.objectContaining({signal:expect.anything()}),
       )
       const text = mounted!.container.textContent ?? ''
       expect(text).toContain('15.0%') // overall conversion
@@ -799,9 +807,10 @@ describe('Analytics Views 1-6 & Virtual Table UI', () => {
     // Overview Trends reset
     mounted = await mountDashboard({ client, initialPath: '/overview' })
     await waitFor(() => {
-      expect(mounted!.container.textContent).toContain('Trends Explorer')
+      expect(mounted!.container.textContent).toContain('Event trends')
     })
     const trendEventInput = mounted.container.querySelector('#trend-event') as HTMLInputElement
+    await setInputValue(trendEventInput, 'feature_used')
     await submitForm(trendEventInput.closest('form') as HTMLFormElement)
     await waitFor(() => {
       expect(mounted!.container.textContent).toContain('p1_segment_alpha')
@@ -1999,7 +2008,7 @@ describe('Analytics Views 1-6 & Virtual Table UI', () => {
         // Submit P2 funnel immediately while P1 is still in flight
         await submitForm(funnelHost.querySelector<HTMLFormElement>('form')!)
         await waitFor(() => {
-          expect(queryFunnel).toHaveBeenCalledWith(2, expect.anything())
+          expect(queryFunnel).toHaveBeenCalledWith(2, expect.anything(), expect.objectContaining({signal:expect.anything()}))
           expect(funnelHost.textContent).toContain('P2 Activated')
           expect(funnelHost.textContent).toContain('80.0%')
         })
@@ -2108,7 +2117,7 @@ describe('Analytics Views 1-6 & Virtual Table UI', () => {
         // Submit P2 retention immediately while P1 is still in flight
         await submitForm(retHost.querySelector<HTMLFormElement>('form')!)
         await waitFor(() => {
-          expect(queryRetention).toHaveBeenCalledWith(2, expect.anything())
+          expect(queryRetention).toHaveBeenCalledWith(2, expect.anything(), expect.objectContaining({signal:expect.anything()}))
           expect(retHost.textContent).toContain('2026-06-02')
           expect(retHost.textContent).toContain('75.0%')
         })

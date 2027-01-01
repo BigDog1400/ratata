@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { OverviewView } from '../features/overview/overview-view'
+import { HomeView } from '../features/home/home-view'
 
 export const Route = createFileRoute('/')({
-  component: OverviewView,
+  component: HomeView,
 })

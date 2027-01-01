@@ -59,6 +59,7 @@ export const queryKeys = {
   backups: (params?: unknown) => ['admin', 'backups', params ?? null] as const,
   apiKeys: (projectId: number, includeRevoked: boolean) =>
     ['project', projectId, 'keys', { includeRevoked }] as const,
+  reportLibrary: (projectId: number | null) => ['project', projectId, 'report-library'] as const,
   overview: (projectId: number, params?: unknown) =>
     ['project', projectId, 'overview', params ?? null] as const,
   trends: (projectId: number, payload?: unknown) =>
@@ -75,6 +76,7 @@ export const queryKeys = {
     ['project', projectId, 'experiments', experimentId, 'results', params ?? null] as const,
   flags: (projectId: number, includeDeleted: boolean) =>
     ['project', projectId, 'flags', { includeDeleted }] as const,
+  eventNames: (projectId: number) => ['project', projectId, 'eventNames'] as const,
   events: (projectId: number, params?: unknown) =>
     ['project', projectId, 'events', params ?? null] as const,
   persons: (projectId: number, params?: unknown) =>

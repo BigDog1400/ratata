@@ -390,6 +390,7 @@ Back-to-back concatenation of `N` complete, independently valid `RTRP` v1 frames
 |---|---|
 | **Auth** | `POST /api/auth/setup`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` |
 | **Projects & Keys** | `GET/POST /api/admin/projects`, `GET/POST/DELETE /api/admin/projects/:pid/keys` |
+| **Boards & reports** | `GET /api/admin/projects/:pid/report-library`, `PATCH /api/admin/projects/:pid/report-library` |
 | **Analytics** | `GET /api/admin/projects/:pid/analytics/{overview,trends,acquisition}`, `POST .../analytics/{funnels,retention}` (aliases: `POST /api/admin/projects/:pid/funnels`, `POST /api/admin/projects/:pid/retention`), `GET/POST/DELETE .../cohorts` |
 | **Explorer** | `GET /api/admin/projects/:pid/{events,persons,persons/:id,groups}` |
 | **Flags & Experiments** | `GET/POST/PATCH/DELETE /api/admin/projects/:pid/flags`, `GET/POST/PATCH/DELETE .../experiments`, `GET .../experiments/:id/results` |
@@ -397,6 +398,22 @@ Back-to-back concatenation of `N` complete, independently valid `RTRP` v1 frames
 | **Session Replays** | `GET /api/admin/projects/:pid/replays`, `GET .../replays/:session_id/{meta,stream,events}` (64 KB Range-GET proxy merging Tigris `.rpack` + live NVMe staging) |
 | **Read-Only SQL Console** | `POST /api/admin/projects/:pid/sql/query` (`{ sql, params?, limit? }` → `{ columns, rows, truncated, elapsed_ms }`), `GET .../sql/schema` |
 | **Backups & Health** | `POST /api/admin/backups/run`, `GET /api/admin/backups`, `GET /api/admin/health` |
+
+#### Project report library
+
+`GET` returns the project's `boards` and `reports` for an authenticated dashboard session or admin key. Each board has an ordered array of `items` with a `reportId` and a `wide` flag. A board's optional `dateRange` overrides the dates shown on its cards. The saved report keeps its own dates and settings.
+
+`PATCH` applies one change in a SQLite transaction and returns the updated library.
+
+| `action` | Additional fields | Effect |
+|---|---|---|
+| `save_board` | `board` | Saves the name, color, optional date range and ordered items. |
+| `save_report` | `report`, `boardIds`, optional `newBoard` | Saves an Insights, Funnel or Retention definition and sets its board memberships. Include the new board's ID in `boardIds` when creating one inline. |
+| `delete_board` | `id` | Removes the board and keeps its reports. |
+| `delete_report` | `id` | Removes the report and its cards from every board in the project. |
+| `import` | `library` | Imports previous browser data. Existing IDs retain their server versions. A different board with a matching name receives a numeric suffix. |
+
+When a project first opens after the upgrade, the dashboard imports the previous browser library or, if absent, its older saved charts. The browser removes the previous entries only after the server confirms the import. Each browser that holds local reports must open the corresponding project once to transfer them.
 
 ### 6.2 MCP Server Contract (`ratata-mcp`)
 - **Transports**: Streamable HTTP (`POST/GET/DELETE /mcp`, authenticated via `rat_mcp_*` or `rat_sk_*`) AND stdio (`ratata-server mcp-stdio --data-dir <dir> --project <id>`).

@@ -1,3 +1,10 @@
+import { Filter, SlidersHorizontal } from 'lucide-react'
+import { currentRange, retentionRequest, useRetentionResult } from '../reports/report-settings'
+import type { RetentionSettings } from '../reports/report-settings'
+import type { EditorProps } from '../reports/report-navigation'
+import { SaveReportButton } from '../reports/save-report'
+import { RetentionCurve, periodPrefix } from './retention-curve'
+import { useActivity } from '../analytics/use-activity'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm } from '@tanstack/react-form'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -8,13 +15,11 @@ import type {
   CountOp,
   CreateCohortInput,
   PropertyOperator,
-  RetentionPostRequest,
   RetentionType,
   RetentionWindowType,
   TimeInterval,
 } from '../../api'
 import {
-  AreaLineChart,
   Badge,
   Button,
   Card,
@@ -24,11 +29,9 @@ import {
   FieldLabel,
   LoadingState,
   Modal,
-  createDefaultDateRange,
-  dateRangeToQueryParams,
   extractErrorMessage,
 } from '../../components'
-import type { ChartSeries, DateRangeValue } from '../../components'
+import type { DateRangeValue } from '../../components'
 import {
   PROPERTY_OPERATORS,
   computeRetentionHeatmap,
@@ -37,12 +40,11 @@ import {
   validateCohortInput,
   validateRetentionRequest,
 } from '../../lib'
-import { queryKeys, useApiClient, useProject } from '../../state'
+import { queryKeys, useApiClient } from '../../state'
 import {
-  EventCombobox,
+  ProjectEventCombobox,
   PropertyFilterBuilder,
-  WorkspaceSplitLayout,
-  serializeAnalyticsFilters,
+  createPropertyFilterDraft,
 } from '../analytics/query-builder-controls'
 import type { PropertyFilterDraft } from '../analytics/query-builder-controls'
 
@@ -141,12 +143,6 @@ function draftToCohortRule(draft: CohortRuleDraft): CohortRule {
   }
 }
 
-function periodPrefix(period: TimeInterval): string {
-  if (period === 'week') return 'W'
-  if (period === 'month') return 'M'
-  return 'D'
-}
-
 function summarizeCohortRule(rule: CohortRule): string {
   switch (rule.type) {
     case 'person_property':
@@ -162,39 +158,43 @@ function summarizeCohortRule(rule: CohortRule): string {
 
 type RetentionTab = 'retention' | 'cohorts'
 
-export function RetentionView() {
-  const { activeProjectId } = useProject()
-  const [activeTab, setActiveTab] = useState<RetentionTab>('retention')
-
-  if (activeProjectId === null) {
-    return null
-  }
+export function RetentionView(props: EditorProps<'retention'>) {
+  const [activeTab, onSelectTab] = useState<RetentionTab>('retention')
   return (
     <RetentionViewContent
-      key={activeProjectId}
-      projectId={activeProjectId}
+      key={props.projectId}
+      {...props}
       activeTab={activeTab}
-      onSelectTab={setActiveTab}
+      onSelectTab={onSelectTab}
     />
   )
 }
 
-interface RetentionViewContentProps {
-  readonly projectId: number
-  readonly activeTab: RetentionTab
-  readonly onSelectTab: (tab: RetentionTab) => void
-}
-
-function RetentionViewContent({
-  projectId,
-  activeTab,
-  onSelectTab,
-}: RetentionViewContentProps) {
+function RetentionViewContent(
+  props: EditorProps<'retention'> & {
+    readonly activeTab: RetentionTab
+    readonly onSelectTab: (tab: RetentionTab) => void
+  },
+) {
+  const { projectId, report, activeTab, onSelectTab } = props
   const api = useApiClient()
   const queryClient = useQueryClient()
-
-  const [dateRange, setDateRange] = useState<DateRangeValue>(() => createDefaultDateRange('-30d'))
-  const [globalFilters, setGlobalFilters] = useState<readonly PropertyFilterDraft[]>([])
+  const [initial] = useState(() => {
+    const saved = report?.settings
+    if (!saved) return undefined
+    return {
+      ...saved,
+      dateRange: currentRange(saved.dateRange),
+      filters: saved.filters.map(createPropertyFilterDraft),
+    }
+  })
+  const [dateRange, setDateRange] = useState<DateRangeValue>(
+    () => initial?.dateRange ?? currentRange(props.board?.dateRange),
+  )
+  const [globalFilters, setGlobalFilters] = useState<readonly PropertyFilterDraft[]>(
+    initial?.filters ?? [],
+  )
+  const [submitted, setSubmitted] = useState<RetentionSettings | undefined>(initial)
   const [retentionValidation, setRetentionValidation] = useState<readonly string[]>([])
 
   const [createCohortOpen, setCreateCohortOpen] = useState(false)
@@ -209,28 +209,8 @@ function RetentionViewContent({
     }
   }, [])
 
-  const rangeParams = useMemo(() => dateRangeToQueryParams(dateRange), [dateRange])
-
-  const overviewQuery = useQuery({
-    queryKey: queryKeys.overview(projectId, rangeParams),
-    queryFn: ({ signal }) => api.getOverview(projectId, rangeParams, { signal }),
-    staleTime: 30_000,
-  })
-
-  const topEventSuggestions = useMemo(
-    () => (overviewQuery.data?.top_events ?? []).map((row) => row.event),
-    [overviewQuery.data?.top_events],
-  )
-
-  const retentionMutation = useMutation({
-    mutationFn: ({
-      projectId: targetProjectId,
-      payload,
-    }: {
-      readonly projectId: number
-      readonly payload: RetentionPostRequest
-    }) => api.queryRetention(targetProjectId, payload),
-  })
+  const { overview, eventNames, entryEvent } = useActivity(projectId, dateRange)
+  const retention = useRetentionResult(projectId, submitted)
 
   const cohortsQuery = useQuery({
     queryKey: queryKeys.cohorts(projectId),
@@ -287,51 +267,26 @@ function RetentionViewContent({
   }
 
   const retentionForm = useForm({
+    listeners: { onChange: () => setSubmitted(undefined) },
     defaultValues: {
-      targetEvent: '$pageview',
-      returningEvent: '',
-      period: 'day' as TimeInterval,
-      periodsCount: '7',
-      retentionType: 'first_time' as RetentionType,
-      windowType: 'fixed' as RetentionWindowType,
+      targetEvent: initial?.targetEvent ?? entryEvent,
+      returningEvent: initial?.returningEvent ?? '',
+      period: initial?.period ?? ('day' as TimeInterval),
+      periodsCount: initial?.periodsCount ?? '7',
+      retentionType: initial?.retentionType ?? ('first_time' as RetentionType),
+      windowType: initial?.windowType ?? ('fixed' as RetentionWindowType),
     },
-    onSubmit: async ({ value }) => {
-      const trimmedReturning = value.returningEvent.trim()
-      const serializedFilters = serializeAnalyticsFilters(globalFilters)
-      const payload: RetentionPostRequest = {
-        ...rangeParams,
-        target_event: value.targetEvent.trim(),
-        ...(trimmedReturning.length > 0 ? { returning_event: trimmedReturning } : {}),
-        period: value.period,
-        periods_count: Number(value.periodsCount),
-        retention_type: value.retentionType,
-        window_type: value.windowType,
-        ...(serializedFilters.length > 0 ? { filters: serializedFilters } : {}),
-      }
-      const check = validateRetentionRequest(payload)
-      if (!check.valid) {
-        if (mountedRef.current) {
-          setRetentionValidation(check.errors.map((issue) => `${issue.field}: ${issue.message}`))
-        }
-        return
-      }
-      if (mountedRef.current) {
-        setRetentionValidation([])
-      }
-      try {
-        await retentionMutation.mutateAsync({ projectId, payload })
-      } catch {
-        // Error surfaced via retentionMutation.isError / ErrorBanner
-      }
+    onSubmit: ({ value }) => {
+      const settings = { ...value, dateRange, filters: globalFilters }
+      const check = validateRetentionRequest(retentionRequest(settings))
+      setRetentionValidation(check.errors.map((issue) => `${issue.field}: ${issue.message}`))
+      if (!check.valid) return
+      if (submitted) void retention.refetch()
+      else setSubmitted(settings)
     },
   })
 
-  const activeRetentionData =
-    retentionMutation.data !== undefined &&
-    retentionMutation.variables?.projectId === projectId
-      ? retentionMutation.data
-      : undefined
-
+  const activeRetentionData = retention.data
   const heatmap = useMemo(
     () =>
       activeRetentionData !== undefined
@@ -345,30 +300,17 @@ function RetentionViewContent({
     [heatmap],
   )
 
-  const curveLabels = useMemo(() => {
-    if (activeRetentionData === undefined || heatmap === null) return []
-    const prefix = periodPrefix(activeRetentionData.period)
-    return heatmap.periodAverages.map((avg) => `${prefix}${avg.periodIndex}`)
-  }, [activeRetentionData, heatmap])
-
-  const curveSeries = useMemo<readonly ChartSeries[]>(() => {
-    if (heatmap === null || heatmap.periodAverages.length === 0) return []
-    return [
-      {
-        label: 'Weighted Average',
-        values: heatmap.periodAverages.map((avg) => avg.weightedPct),
-      },
-    ]
-  }, [heatmap])
-
   const cohortsList: readonly CohortRecord[] = cohortsQuery.data?.cohorts ?? []
 
   const topBar = (
     <div
-      className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-2.5"
+      className="mb-5 flex flex-wrap items-center justify-between gap-3"
       style={{ borderColor: 'var(--border-subtle)' }}
     >
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-3 sm:gap-5">
+        <h1 className="text-2xl font-semibold tracking-[-0.035em] sm:text-[26px] break-words">
+          {report?.title ?? 'Retention'}
+        </h1>
         <div role="tablist" aria-label="Retention and cohorts tabs" className="rt-segmented">
           <button
             type="button"
@@ -393,9 +335,28 @@ function RetentionViewContent({
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {activeTab === 'retention' ? (
-          <DateRangePicker value={dateRange} onChange={setDateRange} />
+          <>
+            <DateRangePicker
+              value={dateRange}
+              onChange={(next) => {
+                setDateRange(next)
+                setSubmitted(undefined)
+              }}
+            />
+            {submitted && activeRetentionData ? (
+              <SaveReportButton
+                {...props}
+                config={{ kind: 'retention', settings: submitted }}
+                defaultTitle={`${submitted.targetEvent} retention`}
+              />
+            ) : (
+              <Button disabled title="Compute retention to save this report">
+                Save report
+              </Button>
+            )}
+          </>
         ) : (
           <Button variant="primary" size="sm" onClick={openCreateCohortModal}>
             + New Cohort
@@ -407,9 +368,9 @@ function RetentionViewContent({
 
   if (activeTab === 'cohorts') {
     return (
-      <div className="flex min-h-[calc(100vh-3rem)] flex-col">
+      <div className="flex flex-col">
         {topBar}
-        <div className="space-y-4 p-5">
+        <div className="space-y-4">
           {recomputeNotice !== null ? (
             <div
               role="status"
@@ -433,10 +394,7 @@ function RetentionViewContent({
           ) : null}
           {recomputeCohortMutation.isError &&
           recomputeCohortMutation.variables?.projectId === projectId ? (
-            <ErrorBanner
-              title="Failed to recompute cohort"
-              error={recomputeCohortMutation.error}
-            />
+            <ErrorBanner title="Failed to recompute cohort" error={recomputeCohortMutation.error} />
           ) : null}
 
           {cohortsQuery.isPending ? (
@@ -569,96 +527,133 @@ function RetentionViewContent({
     )
   }
 
-  const inspectorPanel = (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault()
-        event.stopPropagation()
-        void retentionForm.handleSubmit()
-      }}
-      className="flex h-full min-h-0 flex-col"
-      noValidate
-    >
-      <div
-        className="flex shrink-0 items-center justify-between border-b px-4 py-3"
-        style={{ borderColor: 'var(--border-subtle)' }}
+  if (overview.isPending) return <LoadingState label="Loading project events…" />
+
+  const changeFilters = (next: readonly PropertyFilterDraft[]) => {
+    setGlobalFilters(next)
+    setSubmitted(undefined)
+  }
+
+  return (
+    <>
+      {topBar}
+      <form
+        className="rt-surface mb-5"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault()
+          void retentionForm.handleSubmit()
+        }}
       >
-        <h2
-          className="text-xs font-semibold tracking-wider uppercase"
-          style={{ color: 'var(--text-primary)' }}
-        >
-          Retention Query
-        </h2>
-        <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-          1–60 periods
-        </span>
-      </div>
-
-      <div className="rt-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4">
-        {retentionValidation.length > 0 ? (
-          <ErrorBanner
-            title="Invalid retention parameters"
-            message={retentionValidation.join(' · ')}
-          />
-        ) : null}
-
-        <div className="space-y-3">
-          <retentionForm.Field name="targetEvent">
-            {(field) => (
-              <FieldLabel htmlFor="ret-target-event" label="Entry Event" required>
-                <EventCombobox
-                  id="ret-target-event"
-                  name="ret-target-event"
-                  ariaLabel="Cohort Entry Event"
-                  placeholder="$pageview…"
-                  value={field.state.value}
-                  onChange={(val) => field.handleChange(val)}
-                  suggestions={topEventSuggestions}
-                />
-              </FieldLabel>
-            )}
-          </retentionForm.Field>
-
-          <retentionForm.Field name="returningEvent">
-            {(field) => (
-              <FieldLabel htmlFor="ret-return-event" label="Returning Event (optional)">
-                <EventCombobox
-                  id="ret-return-event"
-                  name="ret-return-event"
-                  ariaLabel="Returning Event"
-                  placeholder="Same as entry event…"
-                  value={field.state.value}
-                  onChange={(val) => field.handleChange(val)}
-                  suggestions={topEventSuggestions}
-                  allowEmpty
-                  emptyLabel="Same as entry event"
-                />
-              </FieldLabel>
-            )}
-          </retentionForm.Field>
-        </div>
-
-        <div className="border-t pt-4" style={{ borderColor: 'var(--border-subtle)' }}>
-          <PropertyFilterBuilder
-            projectId={projectId}
-            filters={globalFilters}
-            onChange={setGlobalFilters}
-            emptyHint="Filter cohorts by event, person, group, or cohort."
-          />
-        </div>
-
-        <div
-          className="space-y-3 border-t pt-4"
-          style={{ borderColor: 'var(--border-subtle)' }}
-        >
-          <span
-            className="block text-[11px] font-semibold tracking-wider uppercase"
-            style={{ color: 'var(--text-muted)' }}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-3 sm:px-5">
+          <h2 className="text-base font-semibold tracking-tight">Retention Query</h2>
+          <Button
+            size="sm"
+            onClick={() => changeFilters([...globalFilters, createPropertyFilterDraft()])}
           >
-            Window
-          </span>
+            <Filter size={14} />
+            Filter
+          </Button>
+        </div>
+        <div className="space-y-4 p-4 sm:p-5">
+          {retentionValidation.length > 0 && (
+            <ErrorBanner
+              title="Invalid retention parameters"
+              message={retentionValidation.join(' · ')}
+            />
+          )}
+          <p className="text-[13px] text-[var(--text-secondary)]">
+            See how often users come back after their first event.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <retentionForm.Field name="targetEvent">
+              {(field) => (
+                <FieldLabel htmlFor="ret-target-event" label="First event" required>
+                  <ProjectEventCombobox
+                    projectId={projectId}
+                    id="ret-target-event"
+                    name="ret-target-event"
+                    ariaLabel="Cohort Entry Event"
+                    placeholder="Choose an event"
+                    value={field.state.value}
+                    onChange={(val) => field.handleChange(val)}
+                    suggestions={eventNames}
+                  />
+                </FieldLabel>
+              )}
+            </retentionForm.Field>
 
-          <div className="grid grid-cols-2 gap-2.5">
+            <retentionForm.Field name="returningEvent">
+              {(field) => (
+                <FieldLabel htmlFor="ret-return-event" label="Return event">
+                  <ProjectEventCombobox
+                    projectId={projectId}
+                    id="ret-return-event"
+                    name="ret-return-event"
+                    ariaLabel="Returning Event"
+                    placeholder="Same as first event"
+                    value={field.state.value}
+                    onChange={(val) => field.handleChange(val)}
+                    suggestions={eventNames}
+                    allowEmpty
+                    emptyLabel="Same as entry event"
+                  />
+                </FieldLabel>
+              )}
+            </retentionForm.Field>
+          </div>
+          {globalFilters.length > 0 && (
+            <PropertyFilterBuilder
+              projectId={projectId}
+              filters={globalFilters}
+              onChange={changeFilters}
+              hideHeader
+            />
+          )}
+          <details>
+            <summary className="flex w-fit list-none items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--accent-fg)]">
+              <SlidersHorizontal size={15} />
+              Cohort & return settings
+            </summary>
+            <div className="mt-3 grid gap-3 rounded-lg bg-[var(--bg-elevated)] p-3 sm:grid-cols-2">
+              <retentionForm.Field name="retentionType">
+                {(field) => (
+                  <FieldLabel htmlFor="ret-type" label="Cohort entry">
+                    <select
+                      id="ret-type"
+                      className="rt-input w-full py-1 text-xs"
+                      value={field.state.value}
+                      onChange={(event) => field.handleChange(event.target.value as RetentionType)}
+                    >
+                      <option value="first_time">First time only</option>
+                      <option value="recurring">Every qualifying period</option>
+                    </select>
+                  </FieldLabel>
+                )}
+              </retentionForm.Field>
+
+              <retentionForm.Field name="windowType">
+                {(field) => (
+                  <FieldLabel htmlFor="ret-window" label="Count returns">
+                    <select
+                      id="ret-window"
+                      className="rt-input w-full py-1 text-xs"
+                      value={field.state.value}
+                      onChange={(event) =>
+                        field.handleChange(event.target.value as RetentionWindowType)
+                      }
+                    >
+                      <option value="fixed">During each period</option>
+                      <option value="rolling">During each period or later</option>
+                    </select>
+                  </FieldLabel>
+                )}
+              </retentionForm.Field>
+            </div>
+          </details>
+        </div>
+        <div className="flex flex-wrap items-end justify-between gap-3 border-t border-[var(--border-subtle)] p-4 sm:px-5">
+          <div className="grid min-w-0 grid-cols-2 gap-3 sm:max-w-xs">
             <retentionForm.Field name="period">
               {(field) => (
                 <FieldLabel htmlFor="ret-period" label="Interval">
@@ -692,70 +687,24 @@ function RetentionViewContent({
               )}
             </retentionForm.Field>
           </div>
-
-          <retentionForm.Field name="retentionType">
-            {(field) => (
-              <FieldLabel htmlFor="ret-type" label="Retention Type">
-                <select
-                  id="ret-type"
-                  className="rt-input w-full py-1 text-xs"
-                  value={field.state.value}
-                  onChange={(event) => field.handleChange(event.target.value as RetentionType)}
-                >
-                  <option value="first_time">First-time</option>
-                  <option value="recurring">Recurring</option>
-                </select>
-              </FieldLabel>
+          <retentionForm.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
+              <Button
+                type="submit"
+                variant="primary"
+                className="max-sm:w-full"
+                loading={isSubmitting || retention.isFetching}
+              >
+                Compute Retention
+              </Button>
             )}
-          </retentionForm.Field>
-
-          <retentionForm.Field name="windowType">
-            {(field) => (
-              <FieldLabel htmlFor="ret-window" label="Window Type">
-                <select
-                  id="ret-window"
-                  className="rt-input w-full py-1 text-xs"
-                  value={field.state.value}
-                  onChange={(event) =>
-                    field.handleChange(event.target.value as RetentionWindowType)
-                  }
-                >
-                  <option value="fixed">Fixed (N-th period)</option>
-                  <option value="rolling">Rolling (N-th or later)</option>
-                </select>
-              </FieldLabel>
-            )}
-          </retentionForm.Field>
+          </retentionForm.Subscribe>
         </div>
-      </div>
+      </form>
 
-      <div
-        className="shrink-0 border-t p-3"
-        style={{ borderColor: 'var(--border-subtle)' }}
-      >
-        <retentionForm.Subscribe selector={(state) => state.isSubmitting}>
-          {(isSubmitting) => (
-            <Button
-              type="submit"
-              variant="primary"
-              loading={isSubmitting || retentionMutation.isPending}
-              className="w-full"
-            >
-              Compute Retention
-            </Button>
-          )}
-        </retentionForm.Subscribe>
-      </div>
-    </form>
-  )
-
-  return (
-    <WorkspaceSplitLayout inspector={inspectorPanel} inspectorLabel="Retention query builder">
-      {topBar}
-
-      <div className="min-w-0 flex-1 space-y-5 p-5">
-        {retentionMutation.isError && retentionMutation.variables?.projectId === projectId ? (
-          <ErrorBanner title="Retention query failed" error={retentionMutation.error} />
+      <div className="min-w-0 space-y-5">
+        {retention.isError ? (
+          <ErrorBanner title="Retention query failed" error={retention.error} />
         ) : null}
 
         {activeRetentionData !== undefined && heatmap !== null ? (
@@ -768,7 +717,7 @@ function RetentionViewContent({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h2
-                        className="text-sm font-semibold"
+                        className="text-[16px] font-semibold tracking-tight"
                         style={{ color: 'var(--text-primary)' }}
                       >
                         Retention Curve
@@ -781,34 +730,23 @@ function RetentionViewContent({
                       </p>
                     </div>
                   </div>
-                  <AreaLineChart
-                    labels={curveLabels}
-                    series={curveSeries}
-                    height={210}
-                    mode="area"
-                    allowModeSwitch={false}
-                    allowCumulativeToggle={false}
-                    legendSummaryMode="latest"
-                    valueFormatter={(val) => formatPercent(val)}
-                    emptyMessage="No retention curve points available."
-                  />
+                  <RetentionCurve heatmap={heatmap} period={activeRetentionData.period} />
                 </section>
 
                 <section className="rt-surface space-y-3 rounded-lg p-4">
                   <div>
                     <h2
-                      className="text-sm font-semibold"
+                      className="text-[16px] font-semibold tracking-tight"
                       style={{ color: 'var(--text-primary)' }}
                     >
                       Retention Cohort Matrix
                     </h2>
                     <p className="text-xs tabular-nums" style={{ color: 'var(--text-muted)' }}>
-                      {heatmap.rows.length}{' '}
-                      {heatmap.rows.length === 1 ? 'cohort' : 'cohorts'} ·{' '}
+                      {heatmap.rows.length} {heatmap.rows.length === 1 ? 'cohort' : 'cohorts'} ·{' '}
                       {formatCompactNumber(totalCohortSize)} total users
                     </p>
                   </div>
-                  <div className="rt-scrollbar overflow-x-auto">
+                  <div tabIndex={0} className="rt-scrollbar overflow-x-auto">
                     <table className="w-full border-separate border-spacing-1 text-center text-xs">
                       <thead>
                         <tr>
@@ -883,7 +821,7 @@ function RetentionViewContent({
                               {row.date}
                             </td>
                             <td
-                              className="px-3 py-2 text-right font-mono tabular-nums"
+                              className="px-3 py-2 text-right tabular-nums"
                               style={{ color: 'var(--text-secondary)' }}
                             >
                               {formatCompactNumber(row.size)}
@@ -906,12 +844,12 @@ function RetentionViewContent({
                                   key={pIdx}
                                   data-bucket={cell.bucket}
                                   title={`${row.date} · Period ${pIdx}: ${cell.count} / ${row.size} users (${formatPercent(cell.percentage, { decimals: 2 })})`}
-                                  className={`rt-heatmap-${cell.bucket} rounded px-2 py-2 font-mono tabular-nums`}
+                                  className={`rt-heatmap-${cell.bucket} rounded px-2 py-2 tabular-nums`}
                                 >
                                   <div className="font-semibold">
                                     {formatPercent(cell.percentage)}
                                   </div>
-                                  <div className="text-[10px] opacity-80">
+                                  <div className="text-[10px]">
                                     {formatCompactNumber(cell.count)}
                                   </div>
                                 </td>
@@ -926,35 +864,9 @@ function RetentionViewContent({
               </>
             )}
           </>
-        ) : (
-          <div
-            className="flex flex-col items-center justify-center gap-3 rounded-lg px-6 py-14 text-center"
-            style={{
-              border: '1px dashed var(--border-default)',
-              backgroundColor: 'var(--bg-surface)',
-            }}
-          >
-            <svg width="180" height="70" viewBox="0 0 180 70" fill="none" aria-hidden="true">
-              <path
-                d="M12 16 C 42 42, 86 52, 168 58"
-                stroke="var(--border-strong)"
-                strokeWidth="1.75"
-                strokeLinecap="round"
-              />
-              <line x1="12" y1="62" x2="168" y2="62" stroke="var(--border-default)" />
-            </svg>
-            <div className="space-y-1">
-              <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-                Compute cohort retention
-              </p>
-              <p className="mx-auto max-w-sm text-xs" style={{ color: 'var(--text-muted)' }}>
-                Pick an entry event, return event, and period window in the right panel, then click Compute Retention.
-              </p>
-            </div>
-          </div>
-        )}
+        ) : null}
       </div>
-    </WorkspaceSplitLayout>
+    </>
   )
 }
 
@@ -1173,7 +1085,10 @@ function CreateCohortModal({ open, projectId, onClose, onSubmitCreate }: CreateC
                     return (
                       <div className="space-y-2.5">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                          <span
+                            className="text-xs font-medium"
+                            style={{ color: 'var(--text-secondary)' }}
+                          >
                             Rules ({rules.length})
                           </span>
                           <Button

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { ChartNoAxesCombined } from 'lucide-react'
+import { ProjectEventCombobox } from '../analytics/query-builder-controls'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import type { EventRecord, GroupRecord, PersonRecord } from '../../api'
@@ -507,7 +509,7 @@ function ExplorerViewContent({ projectId, search }: ExplorerViewContentProps) {
     <div className="space-y-6">
       <PageHeader
         title="Explorer"
-        subtitle="Inspect raw events, unified person profiles, and B2B group entities with cursor pagination."
+        subtitle="Explore events, user profiles and groups."
         actions={
           activeTab === 'events' ? (
             <DateRangePicker
@@ -524,11 +526,7 @@ function ExplorerViewContent({ projectId, search }: ExplorerViewContentProps) {
       <div
         role="tablist"
         aria-label="Explorer sections"
-        className="inline-flex rounded-xl p-1"
-        style={{
-          backgroundColor: 'var(--bg-elevated)',
-          border: '1px solid var(--border-default)',
-        }}
+        className="rt-segmented"
       >
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id
@@ -539,12 +537,8 @@ function ExplorerViewContent({ projectId, search }: ExplorerViewContentProps) {
               role="tab"
               aria-selected={isActive}
               onClick={() => setTab(tab.id)}
-              className="rounded-lg px-4 py-1.5 text-sm font-medium transition-colors"
-              style={
-                isActive
-                  ? { backgroundColor: 'var(--accent)', color: '#ffffff' }
-                  : { color: 'var(--text-secondary)' }
-              }
+              className="rt-segmented-btn"
+              data-active={isActive}
             >
               {tab.label}
             </button>
@@ -560,14 +554,14 @@ function ExplorerViewContent({ projectId, search }: ExplorerViewContentProps) {
           <Card title="Event Filters" padding="sm">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <FieldLabel htmlFor="explorer-event-name" label="Event Name">
-                <input
+                <ProjectEventCombobox
                   id="explorer-event-name"
-                  type="text"
-                  className="rt-input"
-                  placeholder="e.g. $pageview, purchase"
+                  projectId={projectId}
+                  allowEmpty
+                  placeholder="All events"
                   value={eventFilter}
-                  onChange={(e) => {
-                    setEventFilter(e.target.value)
+                  onChange={(value) => {
+                    setEventFilter(value)
                     setEventsCursorStack(cursorStackReset())
                   }}
                 />
@@ -630,7 +624,7 @@ function ExplorerViewContent({ projectId, search }: ExplorerViewContentProps) {
             <div className={selectedEvent !== null ? 'xl:col-span-7' : 'xl:col-span-12'}>
               <Card
                 title="Events Stream"
-                subtitle="Click any row to inspect JSON properties, groups, person profile, or session replay."
+                subtitle="Select an event to chart it, inspect its properties or watch the session."
               >
                 {eventsQuery.isLoading ? (
                   <LoadingState label="Loading events…" />
@@ -706,6 +700,11 @@ function ExplorerViewContent({ projectId, search }: ExplorerViewContentProps) {
                           Watch Replay
                         </Link>
                       ) : null}
+                      <Link to="/overview"
+                        search={{ event: selectedEvent.event, project: projectId }}
+                        className="rt-btn-secondary inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium">
+                        <ChartNoAxesCombined size={14} />Chart this event
+                      </Link>
                       <CopyButton text={selectedEvent.uuid} label="Copy UUID" />
                     </div>
 

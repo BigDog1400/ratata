@@ -1,3 +1,4 @@
+import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import { useMemo, useRef } from 'react'
 import { useTable } from '@tanstack/react-table'
 import type { RowData, SortingState } from '@tanstack/react-table'
@@ -126,7 +127,7 @@ export function VirtualDataTable<TData extends RowData>({
                           ? 'descending'
                           : undefined
                     }
-                    className="px-3.5 py-2.5 text-xs font-semibold tracking-wide uppercase"
+                    className="px-3.5 py-2.5 text-xs font-medium whitespace-nowrap"
                     style={{ color: 'var(--text-secondary)' }}
                   >
                     {header.isPlaceholder ? null : canSort ? (
@@ -138,7 +139,7 @@ export function VirtualDataTable<TData extends RowData>({
                       >
                         <table.FlexRender header={header} />
                         <span aria-hidden="true" className="text-[11px] opacity-75">
-                          {sortDir === 'asc' ? '↑' : sortDir === 'desc' ? '↓' : '↕'}
+                          {sortDir === 'asc' ? <ArrowUp size={13} /> : sortDir === 'desc' ? <ArrowDown size={13} /> : <ArrowUpDown size={12} />}
                         </span>
                       </button>
                     ) : (
@@ -177,7 +178,7 @@ export function VirtualDataTable<TData extends RowData>({
                 {row.getAllCells().map((cell) => (
                   <td
                     key={cell.id}
-                    className="px-3.5 py-2 align-middle text-sm"
+                    className="px-3.5 py-2 align-middle text-[13px]"
                     style={{ color: 'var(--text-primary)' }}
                   >
                     <table.FlexRender cell={cell} />

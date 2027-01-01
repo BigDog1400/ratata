@@ -844,6 +844,9 @@ const ROUTE_INVOKERS: Readonly<
   createApiKey: (c, signal) =>
     c.createApiKey(7, { name: 'Ingest', key_type: 'public' }, { signal }),
   revokeApiKey: (c, signal) => c.revokeApiKey(7, 99, { signal }),
+  getReportLibrary: (c, signal) => c.getReportLibrary(7, { signal }),
+  changeReportLibrary: (c, signal) =>
+    c.changeReportLibrary(7, { action: 'delete_report', id: 'r-1' }, { signal }),
   getOverview: (c, signal) => c.getOverview(7, { from: '-7d', top_events_limit: 5 }, { signal }),
   getTrends: (c, signal) => c.getTrends(7, { event: 'click', interval: 'day' }, { signal }),
   postTrends: (c, signal) => c.postTrends(7, { event: 'click', math: 'unique_users' }, { signal }),
@@ -921,6 +924,8 @@ const CLIENT_ROUTE_CASES: readonly ClientRouteCase[] = [
   { id: 'listApiKeys', expectedMethod: 'GET', expectedUrl: 'http://srv/api/admin/projects/7/keys?include_revoked=true', expectedBody: null, expectBinary: false, expectSignal: true },
   { id: 'createApiKey', expectedMethod: 'POST', expectedUrl: 'http://srv/api/admin/projects/7/keys', expectedBody: '{"name":"Ingest","key_type":"public"}', expectBinary: false, expectSignal: true },
   { id: 'revokeApiKey', expectedMethod: 'DELETE', expectedUrl: 'http://srv/api/admin/projects/7/keys/99', expectedBody: null, expectBinary: false, expectSignal: true },
+  { id: 'getReportLibrary', expectedMethod: 'GET', expectedUrl: 'http://srv/api/admin/projects/7/report-library', expectedBody: null, expectBinary: false, expectSignal: true },
+  { id: 'changeReportLibrary', expectedMethod: 'PATCH', expectedUrl: 'http://srv/api/admin/projects/7/report-library', expectedBody: '{"action":"delete_report","id":"r-1"}', expectBinary: false, expectSignal: true },
   { id: 'getOverview', expectedMethod: 'GET', expectedUrl: 'http://srv/api/admin/projects/7/analytics/overview?from=-7d&top_events_limit=5', expectedBody: null, expectBinary: false, expectSignal: true },
   { id: 'getTrends', expectedMethod: 'GET', expectedUrl: 'http://srv/api/admin/projects/7/analytics/trends?event=click&interval=day', expectedBody: null, expectBinary: false, expectSignal: true },
   { id: 'postTrends', expectedMethod: 'POST', expectedUrl: 'http://srv/api/admin/projects/7/analytics/trends', expectedBody: '{"event":"click","math":"unique_users"}', expectBinary: false, expectSignal: true },

@@ -38,7 +38,7 @@ export interface ThemeProviderProps {
   readonly children: ReactNode
 }
 
-export function ThemeProvider({ defaultTheme = 'dark', children }: ThemeProviderProps) {
+export function ThemeProvider({ defaultTheme = 'light', children }: ThemeProviderProps) {
   const [theme, setThemeState] = useState<DashboardTheme>(() => readStoredTheme(defaultTheme))
 
   const setTheme = useCallback((next: DashboardTheme) => {
@@ -60,7 +60,7 @@ export function ThemeProvider({ defaultTheme = 'dark', children }: ThemeProvider
       document.documentElement.style.colorScheme = theme
       const meta = document.querySelector('meta[name="theme-color"]')
       if (meta !== null) {
-        meta.setAttribute('content', theme === 'dark' ? '#0A0A0C' : '#FAFAFA')
+        meta.setAttribute('content', theme === 'dark' ? '#11131e' : '#f6f7fb')
       }
     }
   }, [theme])

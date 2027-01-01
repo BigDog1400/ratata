@@ -348,7 +348,7 @@ function ReplayPlayerViewContent({ projectId, sessionId }: ReplayPlayerViewConte
 
       <PageHeader
         title={`Replay: ${sessionId}`}
-        subtitle="Unified sandboxed Web DOM & Mobile RTRP v1 session playback synchronized with product events."
+        subtitle="Select an event on the timeline to jump to that moment."
         badge={
           meta !== undefined ? (
             <div className="flex flex-wrap items-center gap-1.5">

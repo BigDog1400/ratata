@@ -1,3 +1,4 @@
+import { triggerFileDownload } from '../../lib/download'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
@@ -76,21 +77,6 @@ function formatCellDisplay(value: unknown): string {
     return JSON.stringify(value)
   } catch {
     return String(value)
-  }
-}
-
-function triggerFileDownload(content: string, filename: string, mimeType: string): void {
-  const blob = new Blob([content], { type: mimeType })
-  const url = URL.createObjectURL(blob)
-  try {
-    const link = document.createElement('a')
-    link.href = url
-    link.download = filename
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-  } finally {
-    URL.revokeObjectURL(url)
   }
 }
 
@@ -521,11 +507,11 @@ function SqlViewContent({ projectId, search }: SqlViewContentProps) {
 
   const topBar = (
     <div
-      className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-2.5"
+      className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-3 sm:px-5"
       style={{ borderColor: 'var(--border-subtle)' }}
     >
       <div className="flex flex-wrap items-center gap-2.5">
-        <div role="tablist" aria-label="SQL and Warehouse tabs" className="rt-segmented">
+        <div role="tablist" aria-label="SQL and Warehouse tabs" className="rt-segmented max-w-full flex-wrap">
           <button
             type="button"
             role="tab"
@@ -550,7 +536,7 @@ function SqlViewContent({ projectId, search }: SqlViewContentProps) {
       </div>
 
       {activeTab === 'console' ? (
-        <div className="rt-segmented" role="group" aria-label="Results view mode">
+        <div className="rt-segmented max-w-full flex-wrap" role="group" aria-label="Results view mode">
           {(
             [
               { id: 'table', label: 'Table' },
@@ -575,7 +561,7 @@ function SqlViewContent({ projectId, search }: SqlViewContentProps) {
 
   if (activeTab === 'warehouse') {
     return (
-      <div className="flex min-h-[calc(100vh-3rem)] flex-col">
+      <div className="flex min-h-[calc(100dvh-60px)] flex-col">
         {topBar}
         <div className="p-5">
           <WarehousePanel
@@ -798,11 +784,11 @@ function SqlViewContent({ projectId, search }: SqlViewContentProps) {
     <WorkspaceSplitLayout inspector={inspectorPanel} inspectorLabel="SQL schema and history">
       {topBar}
 
-      <div className="min-w-0 flex-1 space-y-4 p-5">
+      <div className="min-w-0 flex-1 space-y-4 p-3 sm:p-5">
         <section className="rt-surface space-y-2.5 rounded-lg p-3.5">
           <div className="flex flex-wrap items-center gap-1.5">
             <h2
-              className="mr-1 text-xs font-semibold"
+              className="mr-1 text-[15px] font-semibold tracking-tight"
               style={{ color: 'var(--text-primary)' }}
             >
               SQL Query Editor
@@ -871,7 +857,7 @@ function SqlViewContent({ projectId, search }: SqlViewContentProps) {
             className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px]"
             style={{ color: 'var(--text-muted)' }}
           >
-            <span>Read-only SQLite authorizer · Ctrl+Enter / Cmd+Enter to run</span>
+            <span>Read-only · Run with Ctrl + Enter or ⌘ + Enter</span>
             <div className="flex items-center gap-2">
               <span className="font-mono tabular-nums">Limit: {limitText || '500'}</span>
               <button
@@ -961,7 +947,7 @@ function SqlViewContent({ projectId, search }: SqlViewContentProps) {
           {result === null ? (
             <EmptyState
               title="No results yet"
-              description="Execute a read-only SQL query above to inspect rows and export CSV or JSON."
+              description="Run a query to see results, create a chart or export your data."
             />
           ) : (
             <div className="space-y-4">

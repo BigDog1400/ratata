@@ -217,6 +217,7 @@ Splitting operational/analytical state into **two SQLite databases** prevents 90
 
 1. **`/data/core.db` (`~200 MB` steady-state)**:
    - Projects, hashed API keys, admin users/sessions, `event_names` dictionary, `persons` (500k), `person_distinct_ids`, `groups` (5k), `group_type_mappings`, `feature_flags`, `hash_key_overrides`, `experiments`, `cohorts` / `cohort_memberships`, permanent pre-aggregated daily rollups (`rollup_daily_events`, `rollup_daily_users`, `rollup_daily_acquisition`), `replay_sessions` & `replay_segments`, `warehouse_sources` & synced `wh_<source>_<table>` tables.
+   - Schema migration 5 adds `dashboard_reports`, `dashboard_boards` and `dashboard_board_items` to the same backups. Project-scoped foreign keys link reports to boards. Each card stores its position and width. The dashboard fetches fresh analytics results from the query endpoints using the saved definitions.
    - Daily backup via `VACUUM INTO '/data/tmp/core-backup.db'` (`~200 MB` temporary disk) → streaming Zstd (`~45 MB`) → 1 Tigris `PUT` (`backups/core/YYYY-MM-DD.db.zst`).
 2. **`/data/events.db` (`~2.45 GB` at `12,000,000` rows)**:
    - **Integer Dictionary Normalization**: `event_name_id INTEGER` (4 B vs ~24 B string), `person_id INTEGER`, `group_id_0..4 INTEGER`.

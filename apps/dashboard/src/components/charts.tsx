@@ -9,6 +9,7 @@ import {
 } from '../lib'
 import type { DerivedFunnelMetrics, HealthSeverity } from '../lib'
 import type { ChartOption } from './echarts-wrapper'
+import { SeriesStatistics } from './series-statistics'
 import { Badge, EmptyState } from './ui-primitives'
 
 const LazyECharts = lazy(() =>
@@ -16,22 +17,27 @@ const LazyECharts = lazy(() =>
 )
 
 export const CHART_SERIES_PALETTE = [
-  '#3b82f6',
-  '#10b981',
-  '#f59e0b',
-  '#ec4899',
-  '#06b6d4',
-  '#8b5cf6',
+  '#6954ed', '#0a9e90', '#ec8736', '#367ee8', '#de557b',
+  '#9881e9', '#1493b8', '#bf709e', '#7a9c36', '#c37558',
 ] as const
 
+const dayLabel = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' })
+
+function formatAxisDate(label: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(label)) return label
+  const date = new Date(label)
+  return Number.isNaN(date.getTime()) ? label : dayLabel.format(date)
+}
+
 export type SeriesChartMode = 'area' | 'line' | 'bar' | 'stacked_bar'
-export type LegendSummaryMode = 'total' | 'latest' | 'avg' | 'none'
+export type LegendSummaryMode = 'stats' | 'total' | 'latest' | 'avg' | 'none'
 export type SqlChartKind = 'bar' | 'line' | 'area' | 'pie' | 'scatter'
 
 export interface ChartSeries {
   readonly label: string
   readonly values: readonly number[]
   readonly color?: string
+  readonly additive?: boolean
 }
 
 interface ChartPaletteTokens {
@@ -129,7 +135,7 @@ function hexToRgba(hex: string, alpha: number): string {
   return hex
 }
 
-function toCumulativeValues(values: readonly number[]): number[] {
+export function toCumulativeValues(values: readonly number[]): number[] {
   let running = 0
   return values.map((v) => {
     const safe = Number.isFinite(v) ? v : 0
@@ -246,6 +252,8 @@ export interface AreaLineChartProps {
   readonly allowCumulativeToggle?: boolean
   readonly enableZoom?: boolean
   readonly showLegend?: boolean
+  readonly legendBelow?: boolean
+  readonly tooltipValueFormatter?: (value: number) => string
   readonly title?: string
   readonly legendSummaryMode?: LegendSummaryMode
   readonly emptyIllustration?: 'wireframe' | 'default'
@@ -267,6 +275,8 @@ export function AreaLineChart({
   allowCumulativeToggle = false,
   enableZoom = false,
   showLegend = true,
+  legendBelow = false,
+  tooltipValueFormatter = valueFormatter,
   title,
   legendSummaryMode = 'total',
   emptyIllustration = 'default',
@@ -318,6 +328,7 @@ export function AreaLineChart({
           values,
           color,
           hidden: hiddenLabels.has(s.label),
+          additive: !cumulative && s.additive === true,
         }
       }),
     [series, labels, cumulative, hiddenLabels],
@@ -331,11 +342,12 @@ export function AreaLineChart({
 
     return {
       animation: false,
+      textStyle: { fontFamily: '"Inter Variable", system-ui, sans-serif' },
       grid: {
-        top: 14,
-        right: 16,
-        bottom: showZoom ? 54 : 28,
-        left: 12,
+        top: 18,
+        right: 19,
+        bottom: showZoom ? 44 : 8,
+        left: 4,
         containLabel: true,
       },
       tooltip: {
@@ -345,12 +357,14 @@ export function AreaLineChart({
         backgroundColor: tokens.bgElevated,
         borderColor: tokens.borderDefault,
         borderWidth: 1,
-        padding: [8, 10],
+        padding: [10, 13],
+        extraCssText: 'border-radius:10px;box-shadow:var(--shadow-popover);max-width:95%;overflow:hidden;',
+        transitionDuration: 0,
         textStyle: {
           color: tokens.textPrimary,
           fontSize: 12,
           fontFamily:
-            'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+            '"Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
         },
         axisPointer: {
           type: isBar ? 'shadow' : 'line',
@@ -374,16 +388,16 @@ export function AreaLineChart({
                 seriesName?: unknown
                 value?: unknown
               }
-              const color = escapeHtml(String(entry.color ?? '#3b82f6'))
+              const color = escapeHtml(String(entry.color ?? CHART_SERIES_PALETTE[0]))
               const name = escapeHtml(String(entry.seriesName ?? ''))
               const rawVal = Number(entry.value ?? 0)
-              const formatted = escapeHtml(valueFormatter(Number.isFinite(rawVal) ? rawVal : 0))
+              const formatted = escapeHtml(tooltipValueFormatter(Number.isFinite(rawVal) ? rawVal : 0))
               return `<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:4px;font-variant-numeric:tabular-nums;">
                 <span style="display:inline-flex;align-items:center;gap:6px;color:${tokens.textSecondary};">
                   <span style="width:7px;height:7px;border-radius:9999px;background:${color};display:inline-block;"></span>
                   <span>${name}</span>
                 </span>
-                <span style="font-weight:600;color:${tokens.textPrimary};font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">${formatted}</span>
+                <span style="font-weight:600;color:${tokens.textPrimary};">${formatted}</span>
               </div>`
             })
             .join('')
@@ -404,12 +418,14 @@ export function AreaLineChart({
         axisLabel: {
           color: tokens.textMuted,
           fontSize: 11,
+          margin: 14,
+          formatter: formatAxisDate,
           hideOverlap: true,
         },
       },
       yAxis: {
         type: 'value',
-        splitNumber: 4,
+        splitNumber: 5,
         axisLine: { show: false },
         axisTick: { show: false },
         splitLine: {
@@ -421,6 +437,7 @@ export function AreaLineChart({
         axisLabel: {
           color: tokens.textMuted,
           fontSize: 11,
+          margin: 12,
           formatter: (val: number) => valueFormatter(val),
         },
       },
@@ -465,7 +482,9 @@ export function AreaLineChart({
           symbol: 'circle',
           symbolSize: 5,
           lineStyle: {
-            width: 2,
+            width: 2.5,
+            cap: 'round',
+            join: 'round',
             color: s.color,
           },
           itemStyle: {
@@ -485,9 +504,9 @@ export function AreaLineChart({
                     colorStops: [
                       {
                         offset: 0,
-                        color: hexToRgba(s.color, visibleSeries.length === 1 ? 0.16 : 0.08),
+                        color: hexToRgba(s.color, visibleSeries.length === 1 ? 0.24 : 0.13),
                       },
-                      { offset: 1, color: hexToRgba(s.color, 0.0) },
+                      { offset: 1, color: hexToRgba(s.color, 0.018) },
                     ],
                   },
                 },
@@ -496,7 +515,7 @@ export function AreaLineChart({
         }
       }),
     }
-  }, [preparedSeries, mode, labels, enableZoom, tokens, valueFormatter])
+  }, [preparedSeries, mode, labels, enableZoom, tokens, valueFormatter, tooltipValueFormatter])
 
   if (labels.length === 0 || series.length === 0) {
     if (emptyIllustration === 'wireframe') {
@@ -526,11 +545,13 @@ export function AreaLineChart({
     return <EmptyState title={emptyMessage} description={emptyDescription} action={emptyAction} />
   }
 
+  const showStats = showLegend && legendSummaryMode === 'stats' && !cumulative
   const hasHeader =
-    title !== undefined || showLegend || allowModeSwitch || allowCumulativeToggle
+    title !== undefined || (showLegend && !showStats) || allowModeSwitch || allowCumulativeToggle
 
   return (
-    <div className="space-y-2.5">
+    <div className={legendBelow ? 'flex flex-col-reverse gap-3' : 'space-y-2.5'}>
+      {showStats && <SeriesStatistics series={preparedSeries} format={tooltipValueFormatter} onToggle={toggleSeriesVisibility} />}
       {hasHeader ? (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -539,20 +560,23 @@ export function AreaLineChart({
                 {title}
               </span>
             ) : null}
-            {showLegend ? (
+            {showLegend && !showStats ? (
               <div className="flex flex-wrap items-center gap-1.5">
                 {preparedSeries.map((s) => {
-                  const summaryVal = computeLegendSummary(s.values, legendSummaryMode)
+                  const summaryMode = legendSummaryMode === 'stats' || (cumulative && legendSummaryMode === 'total')
+                    ? 'latest' : legendSummaryMode
+                  const summaryVal = computeLegendSummary(s.values, summaryMode)
                   return (
                     <button
                       key={s.label}
                       type="button"
                       aria-pressed={!s.hidden}
                       onClick={() => toggleSeriesVisibility(s.label)}
-                      className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]"
+                      title={s.label}
+                      className="inline-flex min-w-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]"
                       style={{
-                        backgroundColor: s.hidden ? 'transparent' : 'var(--bg-subtle)',
-                        border: '1px solid var(--border-subtle)',
+                        backgroundColor: s.hidden || legendBelow ? 'transparent' : 'var(--bg-subtle)',
+                        border: legendBelow ? undefined : '1px solid var(--border-subtle)',
                         opacity: s.hidden ? 0.5 : 1,
                         color: 'var(--text-secondary)',
                       }}
@@ -570,9 +594,14 @@ export function AreaLineChart({
                       </span>
                       {summaryVal !== null ? (
                         <span
-                          className="font-mono font-medium tabular-nums"
+                          className="shrink-0 font-semibold tabular-nums"
                           style={{ color: 'var(--text-primary)' }}
                         >
+                          {legendBelow && (
+                            <span className="mr-1 font-normal text-[var(--text-muted)]">
+                              {summaryMode === 'latest' ? 'Latest' : summaryMode === 'avg' ? 'Avg' : 'Sum'}
+                            </span>
+                          )}
                           {valueFormatter(summaryVal)}
                         </span>
                       ) : null}

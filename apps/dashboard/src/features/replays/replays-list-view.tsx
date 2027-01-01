@@ -200,7 +200,7 @@ function ReplaysListViewContent({ projectId }: ReplaysListViewContentProps) {
     <div className="space-y-6">
       <PageHeader
         title="Session Replays"
-        subtitle="Inspect web (rrweb) and mobile (RTRP v1 wireframe & dirty-tile) recordings synchronized with product events."
+        subtitle="Watch web and mobile sessions alongside the events users triggered."
         actions={
           <DateRangePicker
             value={dateRange}
@@ -213,7 +213,7 @@ function ReplaysListViewContent({ projectId }: ReplaysListViewContentProps) {
       />
 
       <Card title="Replay Filters" padding="sm">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
           <FieldLabel htmlFor="replays-platform" label="Platform">
             <select
               id="replays-platform"
@@ -309,7 +309,7 @@ function ReplaysListViewContent({ projectId }: ReplaysListViewContentProps) {
 
       <Card
         title="Recorded Sessions"
-        subtitle="Click any session row to open the unified Web + Mobile Session Replay Player."
+        subtitle="Choose a session to start playback."
       >
         {replaysQuery.isLoading ? (
           <LoadingState label="Loading session replays…" />

@@ -20,3 +20,4 @@ export type {
   QueryParamsRecord,
 } from './query.js'
 export type * from './types.js'
+export type * from './report-library.js'

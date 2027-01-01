@@ -1,3 +1,4 @@
+import type { ReportLibrary, ReportLibraryChange } from './report-library.js'
 import {
   ApiError,
   buildByteRangeHeader,
@@ -124,6 +125,14 @@ export interface RatataApiClient {
     keyId: number,
     options?: RequestCallOptions,
   ): Promise<DeletedResponse>
+
+  // Project boards and saved reports
+  getReportLibrary(projectId: number, options?: RequestCallOptions): Promise<ReportLibrary>
+  changeReportLibrary(
+    projectId: number,
+    change: ReportLibraryChange,
+    options?: RequestCallOptions,
+  ): Promise<ReportLibrary>
 
   // Analytics & Cohorts
   getOverview(
@@ -475,6 +484,12 @@ export function createRatataApiClient(options?: RatataApiClientOptions): RatataA
         undefined,
         opts,
       ),
+
+    // Boards & reports
+    getReportLibrary: (projectId, opts) =>
+      requestJson('GET', `${projectPrefix(projectId)}/report-library`, undefined, opts),
+    changeReportLibrary: (projectId, change, opts) =>
+      requestJson('PATCH', `${projectPrefix(projectId)}/report-library`, { body: change }, opts),
 
     // Analytics & Cohorts
     getOverview: (projectId, params, opts) =>

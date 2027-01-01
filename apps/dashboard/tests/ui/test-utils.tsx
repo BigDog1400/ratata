@@ -15,6 +15,7 @@ import type {
   OverviewResponse,
   ProjectRecord,
   RatataApiClient,
+  ReportLibrary,
   RetentionResponse,
   ServerHealthSnapshot,
   TrendsResponse,
@@ -407,6 +408,51 @@ export const DEFAULT_FLAGS: readonly FeatureFlag[] = [
   },
 ]
 
+// An independent server snapshot for each test, shared across remounts of that test's client.
+function mockLibraryApi(): Pick<RatataApiClient, 'getReportLibrary' | 'changeReportLibrary'> {
+  const projects = new Map<number, ReportLibrary>()
+  const read = (id: number): ReportLibrary => projects.get(id) ?? { boards: [], reports: [] }
+  return {
+    getReportLibrary: vi.fn(async (id) => read(id)),
+    changeReportLibrary: vi.fn<RatataApiClient['changeReportLibrary']>(async (id, change) => {
+      const current = read(id)
+      let { boards, reports } = current
+      switch (change.action) {
+        case 'import':
+          projects.set(id, change.library)
+          return change.library
+        case 'save_board':
+          boards = [change.board, ...boards.filter((b) => b.id !== change.board.id)]
+          break
+        case 'delete_board':
+          boards = boards.filter((b) => b.id !== change.id)
+          break
+        case 'save_report': {
+          const report = { ...change.report, updatedAt: new Date().toISOString() }
+          reports = [report, ...reports.filter((r) => r.id !== report.id)]
+          if (change.newBoard) boards = [change.newBoard, ...boards]
+          boards = boards.map((b) => {
+            if (!change.boardIds.includes(b.id))
+              return { ...b, items: b.items.filter((item) => item.reportId !== report.id) }
+            if (b.items.some((item) => item.reportId === report.id)) return b
+            return { ...b, items: [...b.items, { reportId: report.id }] }
+          })
+          break
+        }
+        case 'delete_report':
+          reports = reports.filter((r) => r.id !== change.id)
+          boards = boards.map((b) => ({
+            ...b,
+            items: b.items.filter((item) => item.reportId !== change.id),
+          }))
+          break
+      }
+      projects.set(id, { boards, reports })
+      return { boards, reports }
+    }),
+  }
+}
+
 export function createMockApiClient(
   overrides: Partial<RatataApiClient> = {},
 ): RatataApiClient {
@@ -452,6 +498,7 @@ export function createMockApiClient(
     })),
     revokeApiKey: vi.fn(async () => ({ deleted: true })),
 
+    ...mockLibraryApi(),
     getOverview: vi.fn(async () => DEFAULT_OVERVIEW),
     getTrends: vi.fn(async () => DEFAULT_TRENDS),
     postTrends: vi.fn(async () => DEFAULT_TRENDS),

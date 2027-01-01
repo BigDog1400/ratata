@@ -4,32 +4,8 @@ import { useForm } from '@tanstack/react-form'
 import { validateAuthLogin, validateAuthSetup } from '../lib'
 import { useAuth, useTheme } from '../state'
 import { Button, ErrorBanner, FieldLabel, LoadingState, extractErrorMessage } from './ui-primitives'
-
-function BrandLogo() {
-  return (
-    <div className="flex items-center gap-2.5">
-      <div
-        className="flex h-9 w-9 items-center justify-center rounded-xl font-bold text-white shadow-sm"
-        style={{ backgroundColor: 'var(--accent)' }}
-      >
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
-          <path
-            d="M6 18V6h5.5a4 4 0 0 1 0 8H9.5v4H6zm3.5-7h2a1.5 1.5 0 0 0 0-3h-2v3zm5.2 2.4L18.5 18h-3.6l-3.2-4.6h3z"
-            fill="currentColor"
-          />
-        </svg>
-      </div>
-      <div>
-        <div className="text-base font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-          Ratata
-        </div>
-        <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-          Product Analytics &amp; Flags
-        </div>
-      </div>
-    </div>
-  )
-}
+import { Moon, Sun } from 'lucide-react'
+import { Brand } from './brand'
 
 function SetupAdminForm() {
   const { setupAdmin } = useAuth()
@@ -85,11 +61,11 @@ function SetupAdminForm() {
       noValidate
     >
       <div>
-        <h1 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>
+        <h1 className="text-[22px] font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
           Create Administrator Account
         </h1>
-        <p className="mt-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
-          First-run setup: configure the owner account for this Ratata instance.
+        <p className="mt-1 text-[13px] leading-5" style={{ color: 'var(--text-secondary)' }}>
+          Set up your workspace with an administrator email and password.
         </p>
       </div>
 
@@ -108,7 +84,7 @@ function SetupAdminForm() {
               type="email"
               autoComplete="email"
               placeholder="admin@company.com"
-              className="rt-input w-full"
+              className="rt-input h-10 w-full"
               value={field.state.value}
               onChange={(event) => field.handleChange(event.target.value)}
             />
@@ -124,7 +100,7 @@ function SetupAdminForm() {
               type="text"
               autoComplete="name"
               placeholder="Founder"
-              className="rt-input w-full"
+              className="rt-input h-10 w-full"
               value={field.state.value}
               onChange={(event) => field.handleChange(event.target.value)}
             />
@@ -146,7 +122,7 @@ function SetupAdminForm() {
               type="password"
               autoComplete="new-password"
               placeholder="••••••••"
-              className="rt-input w-full"
+              className="rt-input h-10 w-full"
               value={field.state.value}
               onChange={(event) => field.handleChange(event.target.value)}
             />
@@ -167,7 +143,7 @@ function SetupAdminForm() {
               type="password"
               autoComplete="new-password"
               placeholder="••••••••"
-              className="rt-input w-full"
+              className="rt-input h-10 w-full"
               value={field.state.value}
               onChange={(event) => field.handleChange(event.target.value)}
             />
@@ -177,7 +153,7 @@ function SetupAdminForm() {
 
       <form.Subscribe selector={(state) => state.isSubmitting}>
         {(isSubmitting) => (
-          <Button type="submit" variant="primary" loading={isSubmitting} className="w-full">
+          <Button type="submit" variant="primary" loading={isSubmitting} className="h-10 w-full">
             Create Admin Account
           </Button>
         )}
@@ -231,11 +207,11 @@ function LoginForm() {
       noValidate
     >
       <div>
-        <h1 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>
+        <h1 className="text-[22px] font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
           Sign in to Ratata
         </h1>
-        <p className="mt-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
-          Authenticate with your administrator credentials to access analytics and flags.
+        <p className="mt-1 text-[13px] leading-5" style={{ color: 'var(--text-secondary)' }}>
+          Use your administrator account to open your workspace.
         </p>
       </div>
 
@@ -249,7 +225,7 @@ function LoginForm() {
               type="email"
               autoComplete="email"
               placeholder="admin@company.com"
-              className="rt-input w-full"
+              className="rt-input h-10 w-full"
               value={field.state.value}
               onChange={(event) => field.handleChange(event.target.value)}
             />
@@ -270,7 +246,7 @@ function LoginForm() {
               type="password"
               autoComplete="current-password"
               placeholder="••••••••"
-              className="rt-input w-full"
+              className="rt-input h-10 w-full"
               value={field.state.value}
               onChange={(event) => field.handleChange(event.target.value)}
             />
@@ -280,7 +256,7 @@ function LoginForm() {
 
       <form.Subscribe selector={(state) => state.isSubmitting}>
         {(isSubmitting) => (
-          <Button type="submit" variant="primary" loading={isSubmitting} className="w-full">
+          <Button type="submit" variant="primary" loading={isSubmitting} className="h-10 w-full">
             Sign In
           </Button>
         )}
@@ -307,13 +283,13 @@ export function AuthGate({ children }: AuthGateProps) {
       style={{ backgroundColor: 'var(--bg-app)' }}
     >
       <div className="mb-6 flex w-full max-w-md items-center justify-between">
-        <BrandLogo />
+        <Brand />
         <Button size="sm" variant="ghost" onClick={toggleTheme} aria-label="Toggle color theme">
-          {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+          {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
         </Button>
       </div>
 
-      <div className="rt-surface w-full max-w-md rounded-2xl p-6">
+      <div className="rt-surface w-full max-w-md p-6 sm:p-8">
         {auth.status === 'loading' ? (
           <LoadingState label="Checking authentication status…" />
         ) : auth.status === 'error' ? (

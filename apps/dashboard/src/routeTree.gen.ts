@@ -20,6 +20,8 @@ import { Route as OverviewRouteImport } from './routes/overview'
 import { Route as RetentionRouteImport } from './routes/retention'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SqlRouteImport } from './routes/sql'
+import { Route as BoardsIndexRouteImport } from './routes/boards/index'
+import { Route as BoardsBoardIdRouteImport } from './routes/boards/$boardId'
 import { Route as ReplaysIndexRouteImport } from './routes/replays/index'
 import { Route as ReplaysSessionIdRouteImport } from './routes/replays/$sessionId'
 
@@ -78,6 +80,16 @@ const SqlRoute = SqlRouteImport.update({
   path: '/sql',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BoardsIndexRoute = BoardsIndexRouteImport.update({
+  id: '/boards/',
+  path: '/boards/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BoardsBoardIdRoute = BoardsBoardIdRouteImport.update({
+  id: '/boards/$boardId',
+  path: '/boards/$boardId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReplaysIndexRoute = ReplaysIndexRouteImport.update({
   id: '/replays/',
   path: '/replays/',
@@ -101,7 +113,9 @@ export interface FileRoutesByFullPath {
   '/retention': typeof RetentionRoute
   '/settings': typeof SettingsRoute
   '/sql': typeof SqlRoute
+  '/boards/$boardId': typeof BoardsBoardIdRoute
   '/replays/$sessionId': typeof ReplaysSessionIdRoute
+  '/boards/': typeof BoardsIndexRoute
   '/replays/': typeof ReplaysIndexRoute
 }
 export interface FileRoutesByTo {
@@ -116,7 +130,9 @@ export interface FileRoutesByTo {
   '/retention': typeof RetentionRoute
   '/settings': typeof SettingsRoute
   '/sql': typeof SqlRoute
+  '/boards/$boardId': typeof BoardsBoardIdRoute
   '/replays/$sessionId': typeof ReplaysSessionIdRoute
+  '/boards': typeof BoardsIndexRoute
   '/replays': typeof ReplaysIndexRoute
 }
 export interface FileRoutesById {
@@ -132,7 +148,9 @@ export interface FileRoutesById {
   '/retention': typeof RetentionRoute
   '/settings': typeof SettingsRoute
   '/sql': typeof SqlRoute
+  '/boards/$boardId': typeof BoardsBoardIdRoute
   '/replays/$sessionId': typeof ReplaysSessionIdRoute
+  '/boards/': typeof BoardsIndexRoute
   '/replays/': typeof ReplaysIndexRoute
 }
 export interface FileRouteTypes {
@@ -149,7 +167,9 @@ export interface FileRouteTypes {
     | '/retention'
     | '/settings'
     | '/sql'
+    | '/boards/$boardId'
     | '/replays/$sessionId'
+    | '/boards/'
     | '/replays/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -164,7 +184,9 @@ export interface FileRouteTypes {
     | '/retention'
     | '/settings'
     | '/sql'
+    | '/boards/$boardId'
     | '/replays/$sessionId'
+    | '/boards'
     | '/replays'
   id:
     | '__root__'
@@ -179,7 +201,9 @@ export interface FileRouteTypes {
     | '/retention'
     | '/settings'
     | '/sql'
+    | '/boards/$boardId'
     | '/replays/$sessionId'
+    | '/boards/'
     | '/replays/'
   fileRoutesById: FileRoutesById
 }
@@ -195,7 +219,9 @@ export interface RootRouteChildren {
   RetentionRoute: typeof RetentionRoute
   SettingsRoute: typeof SettingsRoute
   SqlRoute: typeof SqlRoute
+  BoardsBoardIdRoute: typeof BoardsBoardIdRoute
   ReplaysSessionIdRoute: typeof ReplaysSessionIdRoute
+  BoardsIndexRoute: typeof BoardsIndexRoute
   ReplaysIndexRoute: typeof ReplaysIndexRoute
 }
 
@@ -278,6 +304,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SqlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/boards/': {
+      id: '/boards/'
+      path: '/boards'
+      fullPath: '/boards/'
+      preLoaderRoute: typeof BoardsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/boards/$boardId': {
+      id: '/boards/$boardId'
+      path: '/boards/$boardId'
+      fullPath: '/boards/$boardId'
+      preLoaderRoute: typeof BoardsBoardIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/replays/': {
       id: '/replays/'
       path: '/replays'
@@ -307,7 +347,9 @@ const rootRouteChildren: RootRouteChildren = {
   RetentionRoute: RetentionRoute,
   SettingsRoute: SettingsRoute,
   SqlRoute: SqlRoute,
+  BoardsBoardIdRoute: BoardsBoardIdRoute,
   ReplaysSessionIdRoute: ReplaysSessionIdRoute,
+  BoardsIndexRoute: BoardsIndexRoute,
   ReplaysIndexRoute: ReplaysIndexRoute,
 }
 export const routeTree = rootRouteImport

@@ -270,12 +270,12 @@ describe('Auth, Project Shell & Settings UI', () => {
     })
 
     // Theme toggle switches data-theme
-    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(document.documentElement.dataset.theme).toBe('light')
     const themeBtn = mounted.container.querySelector(
       'button[aria-label="Toggle color theme"]',
     ) as HTMLButtonElement
     await clickElement(themeBtn)
-    expect(document.documentElement.dataset.theme).toBe('light')
+    expect(document.documentElement.dataset.theme).toBe('dark')
   })
 
   it('creates public/admin/mcp API keys with copy-once secret display, dismissal, and revocation', async () => {

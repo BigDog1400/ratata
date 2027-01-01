@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Search } from 'lucide-react'
 import {
   columnFilteringFeature,
   createColumnHelper,
@@ -37,6 +39,7 @@ export interface DataTableProps<TData extends RowData> {
   readonly initialSorting?: SortingState
   readonly searchable?: boolean
   readonly searchPlaceholder?: string
+  readonly searchHeading?: ReactNode
   readonly emptyTitle?: string
   readonly emptyDescription?: string
   readonly onRowClick?: (row: TData) => void
@@ -48,6 +51,7 @@ export function DataTable<TData extends RowData>({
   columns,
   initialSorting,
   searchable = false,
+  searchHeading,
   searchPlaceholder = 'Filter rows…',
   emptyTitle = 'No rows to display',
   emptyDescription,
@@ -77,23 +81,27 @@ export function DataTable<TData extends RowData>({
   return (
     <div className="space-y-3">
       {searchable ? (
-        <div className="flex items-center justify-between gap-2">
-          <input
-            type="search"
-            value={searchText}
-            onChange={(event) => handleSearch(event.target.value)}
-            placeholder={searchPlaceholder}
-            aria-label={searchPlaceholder}
-            className="rt-input w-full max-w-xs"
-          />
-          <span className="text-xs tabular-nums" style={{ color: 'var(--text-muted)' }}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {searchHeading}
+          <div className="relative min-w-0 max-w-xs flex-1">
+            <Search size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--text-muted)]" />
+            <input
+              type="search"
+              value={searchText}
+              onChange={(event) => handleSearch(event.target.value)}
+              placeholder={searchPlaceholder}
+              aria-label={searchPlaceholder}
+              className="rt-input w-full !pl-9"
+            />
+          </div>
+          {!searchHeading && <span className="text-xs tabular-nums text-[var(--text-muted)]">
             {rows.length} {rows.length === 1 ? 'row' : 'rows'}
-          </span>
+          </span>}
         </div>
       ) : null}
 
       {rows.length === 0 ? (
-        <EmptyState title={emptyTitle} description={emptyDescription} />
+        <EmptyState title={searchText ? 'No matching rows' : emptyTitle} description={searchText ? 'Try a different search.' : emptyDescription} />
       ) : (
         <div
           className="overflow-x-auto rounded-lg"
@@ -123,7 +131,7 @@ export function DataTable<TData extends RowData>({
                               ? 'descending'
                               : undefined
                         }
-                        className="px-3.5 py-2.5 text-xs font-semibold tracking-wide uppercase"
+                        className="px-3.5 py-2.5 text-xs font-medium"
                         style={{ color: 'var(--text-secondary)' }}
                       >
                         {header.isPlaceholder ? null : canSort ? (
@@ -135,7 +143,7 @@ export function DataTable<TData extends RowData>({
                           >
                             <table.FlexRender header={header} />
                             <span aria-hidden="true" className="text-[11px] opacity-75">
-                              {sortDir === 'asc' ? '↑' : sortDir === 'desc' ? '↓' : '↕'}
+                              {sortDir === 'asc' ? <ArrowUp size={13} /> : sortDir === 'desc' ? <ArrowDown size={13} /> : <ArrowUpDown size={12} />}
                             </span>
                           </button>
                         ) : (
@@ -152,7 +160,7 @@ export function DataTable<TData extends RowData>({
                 <tr
                   key={row.id}
                   onClick={onRowClick !== undefined ? () => onRowClick(row.original) : undefined}
-                  className={onRowClick !== undefined ? 'cursor-pointer transition-colors' : ''}
+                  className={onRowClick !== undefined ? 'cursor-pointer hover:bg-[var(--accent-soft)]' : 'hover:bg-[var(--bg-elevated)]'}
                   style={{
                     borderBottom: '1px solid var(--border-subtle)',
                   }}
@@ -160,7 +168,7 @@ export function DataTable<TData extends RowData>({
                   {row.getAllCells().map((cell) => (
                     <td
                       key={cell.id}
-                      className="px-3.5 py-2.5 align-middle text-sm"
+                      className="px-3.5 py-3 align-middle text-[13px]"
                       style={{ color: 'var(--text-primary)' }}
                     >
                       <table.FlexRender cell={cell} />

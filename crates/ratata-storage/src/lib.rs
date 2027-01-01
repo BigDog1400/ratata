@@ -9,6 +9,7 @@ pub mod auth;
 pub mod backups;
 pub mod codec;
 pub mod cohorts;
+pub mod dashboard;
 pub mod error;
 pub mod experiments;
 pub mod explorer;
@@ -60,6 +61,7 @@ pub use codec::{
 pub use cohorts::{
     CohortDefinition, CohortLogic, CohortRecord, CohortRule, CountOp, CreateCohortInput,
 };
+pub use dashboard::{ReportLibrary, ReportLibraryChange};
 pub use error::StorageError;
 pub use experiments::{
     CreateExperimentInput, ExperimentContinuousAggregation, ExperimentResultsQuery,
@@ -71,7 +73,9 @@ pub use explorer::{
 };
 pub use flags::{CreateFlagInput, UpdateFlagInput};
 pub use ingest::{AcquisitionDimensions, PrecompressedEventRow, SeedGroupRow, SeedPersonRow};
-pub use migrations::{CORE_M4_REPLAY_VERSION, CORE_SCHEMA_VERSION, EVENTS_SCHEMA_VERSION};
+pub use migrations::{
+    CORE_DASHBOARD_VERSION, CORE_M4_REPLAY_VERSION, CORE_SCHEMA_VERSION, EVENTS_SCHEMA_VERSION,
+};
 pub use pool::{
     configure_readonly_attached_conn, DbFileSizes, Storage, StorageConfig, DEFAULT_BUSY_TIMEOUT_MS,
     DEFAULT_CORE_WRITER_CACHE_KIB, DEFAULT_EVENTS_WRITER_CACHE_KIB,

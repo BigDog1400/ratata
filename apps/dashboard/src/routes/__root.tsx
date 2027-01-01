@@ -19,7 +19,7 @@ function NotFoundView() {
         description="The dashboard route you requested does not exist."
         action={
           <Link
-            to="/overview"
+            to="/"
             className="inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-opacity hover:opacity-90"
             style={{
               backgroundColor: 'var(--accent)',
@@ -27,7 +27,7 @@ function NotFoundView() {
               border: '1px solid transparent',
             }}
           >
-            Back to Overview
+            Back to Home
           </Link>
         }
       />

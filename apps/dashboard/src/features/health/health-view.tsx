@@ -198,7 +198,7 @@ export function HealthView() {
     <div className="space-y-6">
       <PageHeader
         title="Server Health, Backups & Cost Monitor"
-        subtitle="Real-time single-binary telemetry enforcing 256 MiB RAM, 5 GB volume, < 300 ms SLA, and < $5.00/mo Fly.io + Tigris budgets."
+        subtitle="Monitor resource usage, query speed and projected monthly costs."
         badge={
           assessment !== null ? (
             <Badge tone={severityToTone(assessment.overall)}>
@@ -277,7 +277,7 @@ export function HealthView() {
           </div>
 
           {/* Primary Capacity & Cost Gauges */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
             {/* Memory Gauge Card */}
             <Card
               title="Process Memory"
@@ -407,7 +407,7 @@ export function HealthView() {
           </div>
 
           {/* Ingest, Query Latency & Tigris Object Storage */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
             {/* Ingest Telemetry Card */}
             <Card
               title="Ingest Telemetry"

@@ -4,6 +4,7 @@
 pub mod analytics;
 pub mod auth;
 pub mod backups;
+pub mod dashboard;
 pub mod explorer;
 pub mod flags_admin;
 pub mod flags_public;
@@ -418,6 +419,11 @@ pub fn build_router(state: AppState) -> Router {
             get(projects::list_keys).post(projects::create_key),
         )
         .route("/projects/{pid}/keys/{kid}", delete(projects::delete_key))
+        // Project dashboards
+        .route(
+            "/projects/{pid}/report-library",
+            get(dashboard::library).patch(dashboard::change_library),
+        )
         // Analytics & Cohorts
         .route(
             "/projects/{pid}/analytics/overview",

@@ -240,7 +240,7 @@ function ExperimentFormModal({
       open={open}
       onClose={onClose}
       title={editing === null ? 'Create A/B Experiment' : `Edit Experiment: ${editing.name}`}
-      subtitle="Link a feature flag to a conversion or continuous goal metric with SRM and Holm-Bonferroni controls."
+      subtitle="Choose a feature flag and the outcome you want to measure."
       maxWidth="lg"
     >
       <form
@@ -698,7 +698,7 @@ function ExperimentsViewContent({ projectId }: ExperimentsViewContentProps) {
     <div className="space-y-6">
       <PageHeader
         title="A/B Experiments"
-        subtitle="Rigorous experiment readout with Sample Ratio Mismatch (SRM) detection, Holm-Bonferroni correction, Newcombe-Wilson & Welch CIs, and Bayesian win probabilities."
+        subtitle="Compare variants, check the traffic split and see how each one affects your goal."
         actions={
           <Button
             variant="primary"
@@ -1045,6 +1045,7 @@ function ConversionResultsTable({
 }) {
   return (
     <div
+      tabIndex={0}
       className="overflow-x-auto rounded-lg"
       style={{ border: '1px solid var(--border-subtle)' }}
     >
@@ -1186,6 +1187,7 @@ function ContinuousResultsTable({
 }) {
   return (
     <div
+      tabIndex={0}
       className="overflow-x-auto rounded-lg"
       style={{ border: '1px solid var(--border-subtle)' }}
     >

@@ -293,7 +293,7 @@ function FlagEditorModal({
       open={open}
       onClose={onClose}
       title={editing === null ? 'Create Feature Flag' : `Edit Feature Flag: ${editing.key}`}
-      subtitle="Configure targeting conditions, rollout percentage, multivariate splits, holdouts, and JSON payloads."
+      subtitle="Choose an audience, rollout percentage and variants."
       maxWidth="xl"
     >
       <form
@@ -1046,7 +1046,7 @@ function FlagsViewContent({ projectId }: FlagsViewContentProps) {
     <div className="space-y-6">
       <PageHeader
         title="Feature Flags"
-        subtitle="Deterministic user & group rollouts, instant kill switches, multivariate variants, and validated JSON payloads."
+        subtitle="Control who gets a feature and how quickly it rolls out."
         actions={
           <Button
             variant="primary"

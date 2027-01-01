@@ -1,41 +1,38 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Link, useRouterState } from '@tanstack/react-router'
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
+import {
+  Activity,
+  AppWindow,
+  ArrowUpRight,
+  House,
+  LayoutDashboard,
+  ChevronDown,
+  CodeXml,
+  Database,
+  Flag,
+  FlaskConical,
+  Layers,
+  LogOut,
+  Menu,
+  Moon,
+  MousePointerClick,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PlayCircle,
+  Plus,
+  Settings,
+  Sun,
+  X,
+} from 'lucide-react'
+import { BoardDialog, BoardLink } from '../features/boards/board-controls'
+import { useLibrary } from '../features/reports/report-library'
+import { NewReportButton } from '../features/reports/report-navigation'
+import { loadSqlSavedQueries } from '../features/sql/sql-history'
 import { useAuth, useProject, useTheme } from '../state'
+import { Brand } from './brand'
 import { ProjectCreateModal } from './project-create-modal'
-import { Button, EmptyState, ErrorBanner, LoadingState } from './ui-primitives'
-
-type NavPath =
-  | '/overview'
-  | '/acquisition'
-  | '/funnels'
-  | '/retention'
-  | '/experiments'
-  | '/flags'
-  | '/explorer'
-  | '/replays'
-  | '/sql'
-  | '/health'
-  | '/settings'
-
-interface NavItem {
-  readonly to: NavPath
-  readonly label: string
-  readonly icon: ReactNode
-  readonly matches: (pathname: string) => boolean
-}
-
-interface NavGroup {
-  readonly heading: string
-  readonly items: readonly NavItem[]
-}
-
-interface SavedFavorite {
-  readonly id: string
-  readonly label: string
-  readonly to: '/overview' | '/sql'
-  readonly sql?: string
-}
+import { Button, ErrorBanner, LoadingState } from './ui-primitives'
 
 const SIDEBAR_STORAGE_KEY = 'ratata.dashboard.sidebar-collapsed'
 
@@ -47,187 +44,82 @@ function readSidebarCollapsed(): boolean {
   }
 }
 
-function readProjectFavorites(projectId: number | null): readonly SavedFavorite[] {
-  if (projectId === null) {
-    return []
-  }
-  const items: SavedFavorite[] = []
-  try {
-    const rawTrends = globalThis.localStorage?.getItem(`ratata:saved-trends:${projectId}`)
-    if (rawTrends) {
-      const parsed: unknown = JSON.parse(rawTrends)
-      if (Array.isArray(parsed)) {
-        for (const entry of parsed.slice(0, 6)) {
-          if (entry && typeof entry === 'object' && 'id' in entry && 'name' in entry) {
-            const id = String((entry as { id: unknown }).id)
-            const name = String((entry as { name: unknown }).name)
-            if (name.trim().length > 0) {
-              items.push({ id: `trend-${id}`, label: name, to: '/overview' })
-            }
-          }
-        }
-      }
-    }
-  } catch {
-    // Ignore storage read errors.
-  }
-  try {
-    const rawSql = globalThis.localStorage?.getItem(`ratata:sql-saved:${projectId}`)
-    if (rawSql) {
-      const parsed: unknown = JSON.parse(rawSql)
-      if (Array.isArray(parsed)) {
-        for (const entry of parsed.slice(0, 6)) {
-          if (
-            entry &&
-            typeof entry === 'object' &&
-            'id' in entry &&
-            'name' in entry &&
-            'sql' in entry
-          ) {
-            const id = String((entry as { id: unknown }).id)
-            const name = String((entry as { name: unknown }).name)
-            const sql = String((entry as { sql: unknown }).sql)
-            if (name.trim().length > 0) {
-              items.push({ id: `sql-${id}`, label: name, to: '/sql', sql })
-            }
-          }
-        }
-      }
-    }
-  } catch {
-    // Ignore storage read errors.
-  }
-  return items
-}
+const MAIN_LINKS = [
+  { to: '/', label: 'Home', icon: House },
+  { to: '/boards', label: 'Boards', icon: LayoutDashboard },
+] as const
 
-function NavSvg({ d }: { readonly d: string }) {
+const NAV_GROUPS = [
+  {
+    heading: 'Explore',
+    items: [
+      { to: '/acquisition', label: 'Acquisition', icon: ArrowUpRight },
+      { to: '/explorer', label: 'Events & Users', icon: MousePointerClick },
+      { to: '/replays', label: 'Session Replays', icon: PlayCircle },
+      { to: '/sql', label: 'SQL & Warehouse', icon: Database },
+    ],
+  },
+  {
+    heading: 'Release',
+    items: [
+      { to: '/experiments', label: 'Experiments', icon: FlaskConical },
+      { to: '/flags', label: 'Feature Flags', icon: Flag },
+    ],
+  },
+] as const
+
+const SYSTEM_LINKS = [
+  { to: '/health', label: 'Server Health', icon: Activity },
+  { to: '/settings', label: 'Settings', icon: Settings },
+] as const
+
+type NavItem =
+  | (typeof MAIN_LINKS)[number]
+  | (typeof NAV_GROUPS)[number]['items'][number]
+  | (typeof SYSTEM_LINKS)[number]
+
+const groupLabel =
+  'mb-1.5 px-3 text-[11px] font-semibold tracking-[0.07em] text-[var(--text-muted)] uppercase'
+const savedLink = 'rt-nav-item flex min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-[13px]'
+
+function SavedLinks({
+  projectId,
+  onSelect,
+}: {
+  readonly projectId: number
+  readonly onSelect: () => void
+}) {
+  const readSaved = useCallback(() => loadSqlSavedQueries(projectId).slice(0, 6), [projectId])
+  const [saved, setSaved] = useState(readSaved)
+  useEffect(() => {
+    const refresh = () => setSaved(readSaved())
+    globalThis.addEventListener('ratata:favorites-updated', refresh)
+    globalThis.addEventListener('storage', refresh)
+    return () => {
+      globalThis.removeEventListener('ratata:favorites-updated', refresh)
+      globalThis.removeEventListener('storage', refresh)
+    }
+  }, [readSaved])
+
+  if (!saved.length) return null
   return (
-    <svg
-      viewBox="0 0 20 20"
-      className="h-4 w-4 shrink-0"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d={d} />
-    </svg>
+    <div>
+      <h2 className={groupLabel}>Saved SQL</h2>
+      {saved.map((query) => (
+        <Link
+          key={query.id}
+          to="/sql"
+          search={{ tab: 'console', sql: query.sql }}
+          onClick={onSelect}
+          className={savedLink}
+          title={query.title}
+        >
+          <CodeXml size={16} />
+          <span className="truncate">{query.title}</span>
+        </Link>
+      ))}
+    </div>
   )
-}
-
-const NAV_GROUPS: readonly NavGroup[] = [
-  {
-    heading: 'Analytics',
-    items: [
-      {
-        to: '/overview',
-        label: 'Insights',
-        icon: <NavSvg d="M3 14.5 7.5 9l3.5 3.5L17 5.5M3 17h14" />,
-        matches: (p) => p === '/' || p === '/overview',
-      },
-      {
-        to: '/funnels',
-        label: 'Funnels',
-        icon: <NavSvg d="M3 4h14l-5 5.8v5.2l-4 1.5V9.8L3 4z" />,
-        matches: (p) => p.startsWith('/funnels'),
-      },
-      {
-        to: '/retention',
-        label: 'Retention',
-        icon: <NavSvg d="M3 4h14v12H3V4zm0 4h14M3 12h14M8 4v12M13 4v12" />,
-        matches: (p) => p.startsWith('/retention'),
-      },
-      {
-        to: '/acquisition',
-        label: 'Acquisition',
-        icon: <NavSvg d="M4 16v-5m4 5V8m4 8v-3m4 3V4" />,
-        matches: (p) => p.startsWith('/acquisition'),
-      },
-    ],
-  },
-  {
-    heading: 'Query & Data',
-    items: [
-      {
-        to: '/sql',
-        label: 'SQL & Warehouse',
-        icon: <NavSvg d="M4 6c0-1.4 2.7-2.5 6-2.5s6 1.1 6 2.5-2.7 2.5-6 2.5S4 7.4 4 6zm0 4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5M4 14c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5M4 6v8m12-8v8" />,
-        matches: (p) => p.startsWith('/sql'),
-      },
-      {
-        to: '/explorer',
-        label: 'Events & Users',
-        icon: <NavSvg d="M9 14.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zm7.5 2-3.6-3.6" />,
-        matches: (p) => p.startsWith('/explorer'),
-      },
-      {
-        to: '/replays',
-        label: 'Session Replays',
-        icon: <NavSvg d="M3.5 5h13v10h-13V5zm5 2.7 4 2.3-4 2.3V7.7z" />,
-        matches: (p) => p.startsWith('/replays'),
-      },
-    ],
-  },
-  {
-    heading: 'Delivery',
-    items: [
-      {
-        to: '/experiments',
-        label: 'Experiments',
-        icon: <NavSvg d="M7.5 3h5M8.5 3v4.5L4.5 15a1.5 1.5 0 0 0 1.3 2.2h8.4a1.5 1.5 0 0 0 1.3-2.2l-4-7.5V3" />,
-        matches: (p) => p.startsWith('/experiments'),
-      },
-      {
-        to: '/flags',
-        label: 'Feature Flags',
-        icon: <NavSvg d="M4 3v14M4 4h10l-2 3.5L14 11H4" />,
-        matches: (p) => p.startsWith('/flags'),
-      },
-    ],
-  },
-  {
-    heading: 'System',
-    items: [
-      {
-        to: '/health',
-        label: 'Server Health',
-        icon: <NavSvg d="M3 10h3l2-5 3 10 2-5h4" />,
-        matches: (p) => p.startsWith('/health'),
-      },
-      {
-        to: '/settings',
-        label: 'Settings',
-        icon: <NavSvg d="M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zm6.5-2.5-1.4-.8.2-1.6-1.5-.9-1.2 1-1.5-.6-.5-1.5h-1.8l-.5 1.5-1.5.6-1.2-1-1.5.9.2 1.6-1.4.8 1.4.8-.2 1.6 1.5.9 1.2-1 1.5.6.5 1.5h1.8l.5-1.5 1.5-.6 1.2 1 1.5-.9-.2-1.6 1.4-.8z" />,
-        matches: (p) => p.startsWith('/settings'),
-      },
-    ],
-  },
-]
-
-const SECTION_LABELS: Readonly<Record<NavPath, string>> = {
-  '/overview': 'Insights',
-  '/acquisition': 'Acquisition',
-  '/funnels': 'Funnels',
-  '/retention': 'Retention',
-  '/experiments': 'Experiments',
-  '/flags': 'Feature Flags',
-  '/explorer': 'Events & Users',
-  '/replays': 'Session Replays',
-  '/sql': 'SQL & Warehouse',
-  '/health': 'Server Health',
-  '/settings': 'Settings',
-}
-
-function getSectionLabel(pathname: string): string {
-  if (pathname === '/' || pathname.startsWith('/overview')) return SECTION_LABELS['/overview']
-  for (const [prefix, label] of Object.entries(SECTION_LABELS)) {
-    if (prefix !== '/overview' && pathname.startsWith(prefix)) {
-      return label
-    }
-  }
-  return 'Insights'
 }
 
 export interface AppShellProps {
@@ -236,455 +128,360 @@ export interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   const auth = useAuth()
+  const navigate = useNavigate()
+  const [creatingBoard, setCreatingBoard] = useState(false)
   const project = useProject()
+  const library = useLibrary(project.activeProjectId)
+  const { boards } = library
   const { theme, toggleTheme } = useTheme()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const hasSearch = useRouterState({ select: (state) => !!state.location.searchStr })
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [createProjectOpen, setCreateProjectOpen] = useState(false)
-  const [collapsed, setCollapsed] = useState<boolean>(readSidebarCollapsed)
-  const [favorites, setFavorites] = useState<readonly SavedFavorite[]>(() =>
-    readProjectFavorites(project.activeProjectId),
-  )
-
-  const allowZeroProjects = pathname.startsWith('/health') || pathname.startsWith('/settings')
-  const isFullBleedWorkspace =
-    pathname === '/' ||
-    pathname.startsWith('/overview') ||
-    pathname.startsWith('/funnels') ||
-    pathname.startsWith('/retention') ||
-    pathname.startsWith('/sql')
-
-  const refreshFavorites = useCallback(() => {
-    setFavorites(readProjectFavorites(project.activeProjectId))
-  }, [project.activeProjectId])
+  const [collapsed, setCollapsed] = useState(readSidebarCollapsed)
+  const allowZeroProjects = pathname === '/health' || pathname === '/settings'
+  const fullBleed = pathname === '/sql'
+  const closeNav = () => setMobileNavOpen(false)
 
   useEffect(() => {
-    refreshFavorites()
-  }, [refreshFavorites])
-
-  useEffect(() => {
-    const onFavUpdate = () => refreshFavorites()
-    globalThis.addEventListener('ratata:favorites-updated', onFavUpdate)
-    globalThis.addEventListener('storage', onFavUpdate)
-    return () => {
-      globalThis.removeEventListener('ratata:favorites-updated', onFavUpdate)
-      globalThis.removeEventListener('storage', onFavUpdate)
+    if (!mobileNavOpen) return
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeNav()
     }
-  }, [refreshFavorites])
-
-  useEffect(() => {
-    if (!mobileNavOpen) {
-      return
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMobileNavOpen(false)
-      }
-    }
-    globalThis.addEventListener('keydown', onKeyDown)
-    return () => globalThis.removeEventListener('keydown', onKeyDown)
+    globalThis.addEventListener('keydown', escape)
+    return () => globalThis.removeEventListener('keydown', escape)
   }, [mobileNavOpen])
 
   const toggleCollapsed = () => {
-    setCollapsed((prev) => {
-      const next = !prev
-      try {
-        globalThis.localStorage?.setItem(SIDEBAR_STORAGE_KEY, next ? '1' : '0')
-      } catch {
-        // Ignore storage write errors.
-      }
-      return next
-    })
+    setCollapsed(!collapsed)
+    try {
+      globalThis.localStorage?.setItem(SIDEBAR_STORAGE_KEY, collapsed ? '0' : '1')
+    } catch {
+      // Keep the preference for this session when storage is unavailable.
+    }
   }
 
-  const renderSidebarContent = (isCompact: boolean) => (
-    <div className="flex h-full flex-col">
-      <div
-        className={`flex h-12 shrink-0 items-center ${isCompact ? 'justify-center px-2' : 'justify-between px-3.5'}`}
-        style={{ borderBottom: '1px solid var(--border-subtle)' }}
-      >
-        <Link
-          to="/overview"
-          onClick={() => setMobileNavOpen(false)}
-          className="flex min-w-0 items-center gap-2 font-semibold tracking-tight"
-          style={{ color: 'var(--text-primary)' }}
-          title="Ratata Home"
-        >
-          <span
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[11px] font-bold"
-            style={{
-              backgroundColor: 'var(--btn-primary-bg)',
-              color: 'var(--btn-primary-fg)',
-            }}
-            aria-hidden="true"
-          >
-            R
-          </span>
-          {!isCompact ? (
-            <span translate="no" className="truncate text-sm font-semibold">
-              Ratata
-            </span>
-          ) : null}
-        </Link>
-      </div>
+  const renderLinks = (items: readonly NavItem[], compact: boolean) => (
+    <ul className="space-y-0.5">
+      {items.map(({ to, label, icon: Icon }) => {
+        const active = pathname === to || (to === '/replays' && pathname.startsWith('/replays/'))
+        return (
+          <li key={to}>
+            <Link
+              to={to}
+              activeOptions={{ exact: true, includeSearch: false }}
+              onClick={closeNav}
+              aria-current={active ? 'page' : undefined}
+              aria-label={compact ? label : undefined}
+              title={compact ? label : undefined}
+              className={`rt-nav-item flex h-[37px] items-center rounded-lg text-[13px] font-medium ${
+                compact ? 'justify-center' : 'gap-3 px-3'
+              }`}
+            >
+              <Icon size={17} />
+              {!compact && <span className="truncate">{label}</span>}
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
+  )
 
+  const renderSidebar = (compact: boolean, mobile = false) => (
+    <div className="flex h-dvh flex-col bg-[var(--bg-surface)]">
+      <div
+        className={`flex h-[60px] shrink-0 items-center ${compact ? 'justify-center' : 'justify-between pr-3 pl-5'}`}
+      >
+        <Link to="/" onClick={closeNav} className="inline-flex" title="Ratata home">
+          <Brand compact={compact} />
+        </Link>
+        {mobile ? (
+          <button
+            className="rt-icon-btn rt-btn-ghost"
+            onClick={closeNav}
+            aria-label="Close navigation"
+          >
+            <X size={18} />
+          </button>
+        ) : (
+          !compact && (
+            <button
+              className="rt-icon-btn rt-btn-ghost"
+              onClick={toggleCollapsed}
+              title="Collapse sidebar"
+              aria-label="Collapse sidebar"
+            >
+              <PanelLeftClose size={17} />
+            </button>
+          )
+        )}
+      </div>
       <nav
         aria-label="Main navigation"
-        className={`rt-scrollbar flex-1 space-y-5 overflow-y-auto overscroll-contain py-3 ${isCompact ? 'px-2' : 'px-2.5'}`}
+        className="rt-scrollbar min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-3 pt-5 pb-4"
       >
+        <div className="space-y-2">
+          {renderLinks(MAIN_LINKS, compact)}
+          {!compact && project.activeProjectId !== null && (
+            <div className="space-y-0.5 border-l border-[var(--border-subtle)] ml-5 pl-1.5">
+              {boards.map((board) => (
+                <BoardLink key={board.id} board={board} onClick={closeNav} />
+              ))}
+              <button
+                className="rt-nav-item flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px]"
+                type="button"
+                onClick={() => {
+                  closeNav()
+                  setCreatingBoard(true)
+                }}
+              >
+                <Plus size={16} className="mx-0.5" />
+                New board
+              </button>
+            </div>
+          )}
+        </div>
         {NAV_GROUPS.map((group) => (
           <div key={group.heading}>
-            {!isCompact ? (
-              <div
-                className="mb-1 px-2 text-[11px] font-medium tracking-wider uppercase"
-                style={{ color: 'var(--text-muted)' }}
-              >
-                {group.heading}
-              </div>
-            ) : null}
-            <ul className="space-y-0.5">
-              {group.items.map((item) => {
-                const active = item.matches(pathname)
-                return (
-                  <li key={item.to}>
-                    <Link
-                      to={item.to}
-                      onClick={() => setMobileNavOpen(false)}
-                      aria-current={active ? 'page' : undefined}
-                      aria-label={isCompact ? item.label : undefined}
-                      title={isCompact ? item.label : undefined}
-                      className={`rt-nav-item flex items-center rounded-md text-[13px] ${
-                        isCompact ? 'justify-center p-2' : 'gap-2.5 px-2.5 py-1.5'
-                      }`}
-                    >
-                      {item.icon}
-                      {!isCompact ? <span className="truncate">{item.label}</span> : null}
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
+            {!compact && <h2 className={groupLabel}>{group.heading}</h2>}
+            {renderLinks(group.items, compact)}
           </div>
         ))}
-
-        {!isCompact && favorites.length > 0 ? (
-          <div>
-            <div
-              className="mb-1 px-2 text-[11px] font-medium tracking-wider uppercase"
-              style={{ color: 'var(--text-muted)' }}
-            >
-              Saved
-            </div>
-            <ul className="space-y-0.5">
-              {favorites.map((fav) => (
-                <li key={fav.id}>
-                  {fav.to === '/sql' && fav.sql !== undefined ? (
-                    <Link
-                      to="/sql"
-                      search={{ tab: 'console', sql: fav.sql }}
-                      onClick={() => setMobileNavOpen(false)}
-                      className="rt-nav-item flex items-center gap-2 rounded-md px-2.5 py-1 text-xs"
-                    >
-                      <span
-                        className="h-1.5 w-1.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: 'var(--accent)' }}
-                        aria-hidden="true"
-                      />
-                      <span className="truncate">{fav.label}</span>
-                    </Link>
-                  ) : (
-                    <Link
-                      to="/overview"
-                      onClick={() => setMobileNavOpen(false)}
-                      className="rt-nav-item flex items-center gap-2 rounded-md px-2.5 py-1 text-xs"
-                    >
-                      <span
-                        className="h-1.5 w-1.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: 'var(--text-muted)' }}
-                        aria-hidden="true"
-                      />
-                      <span className="truncate">{fav.label}</span>
-                    </Link>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
+        {!compact && project.activeProjectId !== null && (
+          <SavedLinks
+            key={project.activeProjectId}
+            projectId={project.activeProjectId}
+            onSelect={closeNav}
+          />
+        )}
       </nav>
-
-      <div
-        className={`flex shrink-0 items-center py-2 ${isCompact ? 'justify-center px-2' : 'justify-end px-2.5'}`}
-        style={{ borderTop: '1px solid var(--border-subtle)' }}
-      >
-        <button
-          type="button"
-          onClick={toggleCollapsed}
-          aria-label={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
-          title={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="rt-btn-ghost hidden h-7 w-7 items-center justify-center rounded-md lg:inline-flex"
-        >
-          <svg
-            viewBox="0 0 16 16"
-            className="h-3.5 w-3.5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            {isCompact ? <path d="M6 3.5 10.5 8 6 12.5M2.5 3v10" /> : <path d="M10 3.5 5.5 8 10 12.5M13.5 3v10" />}
-          </svg>
-        </button>
+      <div className="mx-3 shrink-0 border-t border-[var(--border-subtle)] py-3">
+        {renderLinks(SYSTEM_LINKS, compact)}
+        {mobile && (
+          <div className="min-[470px]:hidden">
+            <button
+              type="button"
+              className="rt-nav-item flex h-9 w-full items-center gap-3 rounded-lg px-3 text-[13px] font-medium"
+              onClick={() => {
+                closeNav()
+                setCreateProjectOpen(true)
+              }}
+            >
+              <Plus size={17} />
+              New project
+            </button>
+            <button
+              type="button"
+              className="rt-nav-item flex h-9 w-full items-center gap-3 rounded-lg px-3 text-[13px] font-medium"
+              onClick={() => {
+                closeNav()
+                void auth.logout()
+              }}
+            >
+              <LogOut size={17} />
+              Logout
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )
 
-  const identityEmail =
+  const identity =
     auth.me === null
-      ? null
+      ? ''
       : auth.me.auth_type === 'session'
         ? auth.me.user.email
         : `Key ${auth.me.key_prefix}…`
-
-  const sectionLabel = getSectionLabel(pathname)
+  const activeProject = project.projects.find((p) => p.id === project.activeProjectId)
+  const themeLabel = `Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`
 
   return (
-    <div className="flex min-h-screen" style={{ backgroundColor: 'var(--bg-app)' }}>
+    <div className="flex min-h-dvh">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:px-3 focus:py-1.5 focus:text-xs focus:font-medium"
-        style={{
-          backgroundColor: 'var(--btn-primary-bg)',
-          color: 'var(--btn-primary-fg)',
-        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-[var(--btn-primary-bg)] focus:px-3 focus:py-2 focus:text-sm focus:text-white"
       >
         Skip to main content
       </a>
-
-      {/* Desktop persistent sidebar */}
       <aside
-        className={`hidden shrink-0 transition-[width] duration-150 lg:block ${collapsed ? 'w-14' : 'w-[220px]'}`}
-        style={{
-          backgroundColor: 'var(--bg-surface)',
-          borderRight: '1px solid var(--border-subtle)',
-        }}
+        className={`hidden shrink-0 border-r border-[var(--border-subtle)] lg:block ${collapsed ? 'w-[66px]' : 'w-[222px] xl:w-[232px]'}`}
       >
-        <div className="sticky top-0 h-screen">{renderSidebarContent(collapsed)}</div>
+        <div className="sticky top-0">{renderSidebar(collapsed)}</div>
       </aside>
-
-      {/* Mobile slide-over drawer */}
-      {mobileNavOpen ? (
+      {mobileNavOpen && (
         <div
-          className="fixed inset-0 z-40 flex bg-black/60 lg:hidden"
+          className="fixed inset-0 z-50 flex bg-slate-950/35 lg:hidden"
           role="dialog"
           aria-modal="true"
           aria-label="Navigation menu"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              setMobileNavOpen(false)
-            }
+            if (event.target === event.currentTarget) closeNav()
           }}
         >
-          <aside
-            className="h-full w-60 overscroll-contain"
-            style={{
-              backgroundColor: 'var(--bg-surface)',
-              borderRight: '1px solid var(--border-default)',
-            }}
-          >
-            {renderSidebarContent(false)}
-          </aside>
+          <aside className="w-64">{renderSidebar(false, true)}</aside>
         </div>
-      ) : null}
+      )}
 
-      {/* Main workspace column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header
-          className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between gap-3 px-3 sm:px-4"
-          style={{
-            backgroundColor: 'var(--bg-surface)',
-            borderBottom: '1px solid var(--border-subtle)',
-          }}
-        >
-          <div className="flex min-w-0 items-center gap-2">
-            <Button
-              size="sm"
-              variant="ghost"
-              className="lg:hidden"
+        <header className="sticky top-0 z-30 flex h-[60px] shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 sm:px-6 xl:px-8">
+          <div className="flex min-w-0 items-center gap-1 sm:gap-2">
+            <button
+              className="rt-icon-btn rt-btn-ghost lg:!hidden"
               aria-label="Toggle navigation menu"
-              onClick={() => setMobileNavOpen((prev) => !prev)}
+              onClick={() => setMobileNavOpen(true)}
             >
-              <svg
-                viewBox="0 0 18 18"
-                className="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                aria-hidden="true"
+              <Menu size={19} />
+            </button>
+            {collapsed && (
+              <button
+                className="rt-icon-btn rt-btn-ghost max-lg:!hidden"
+                onClick={toggleCollapsed}
+                title="Expand sidebar"
+                aria-label="Expand sidebar"
               >
-                <path d="M2.5 4.5h13M2.5 9h13M2.5 13.5h13" />
-              </svg>
-            </Button>
-
-            <label htmlFor="project-switcher" className="sr-only">
-              Active project
-            </label>
-            <select
-              id="project-switcher"
-              name="project_switcher"
-              autoComplete="off"
-              aria-label="Active project"
-              className="rt-input max-w-[180px] py-1 text-xs font-medium sm:max-w-[220px]"
-              value={project.activeProjectId !== null ? String(project.activeProjectId) : ''}
-              disabled={project.isLoading || project.projects.length === 0}
-              onChange={(event) => {
-                const id = Number(event.target.value)
-                if (Number.isSafeInteger(id) && id > 0) {
-                  project.setActiveProjectId(id)
-                }
-              }}
-            >
-              {project.projects.length === 0 ? (
-                <option value="">No projects yet</option>
-              ) : (
-                project.projects.map((proj) => (
-                  <option key={proj.id} value={String(proj.id)}>
-                    {proj.name} (#{proj.id})
-                  </option>
-                ))
-              )}
-            </select>
-
-            <span
-              className="hidden text-xs sm:inline"
-              style={{ color: 'var(--text-muted)' }}
-              aria-hidden="true"
-            >
-              /
-            </span>
-            <span
-              className="hidden truncate text-xs font-medium sm:inline"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              {sectionLabel}
-            </span>
-
-            <Button
-              size="sm"
-              variant="ghost"
-              className="ml-1 whitespace-nowrap"
-              onClick={() => setCreateProjectOpen(true)}
-            >
-              + New Project
-            </Button>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            {identityEmail !== null ? (
+                <PanelLeftOpen size={17} />
+              </button>
+            )}
+            <div className="relative flex min-w-0 items-center gap-2.5 rounded-lg px-1 py-1.5 hover:bg-[var(--bg-elevated)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--accent)]">
+              <Layers size={17} className="text-[var(--text-secondary)] max-[425px]:hidden" />
               <span
-                className="hidden max-w-[180px] truncate text-xs md:inline"
-                style={{ color: 'var(--text-muted)' }}
+                className="max-w-[40vw] truncate text-[13px] font-semibold sm:max-w-[340px]"
                 translate="no"
               >
-                {identityEmail}
+                {activeProject?.name ?? (project.isLoading ? 'Loading…' : 'No project')}
               </span>
-            ) : null}
-
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label="Toggle color theme"
-              onClick={toggleTheme}
-              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-            >
-              <svg
-                viewBox="0 0 18 18"
-                className="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
+              <ChevronDown size={14} className="text-[var(--text-muted)]" />
+              <select
+                id="project-switcher"
+                name="project_switcher"
+                autoComplete="off"
+                aria-label="Active project"
+                className="absolute inset-0 h-full w-full opacity-0"
+                value={project.activeProjectId ?? ''}
+                disabled={project.isLoading || !project.projects.length}
+                onChange={(event) => {
+                  const nextId = Number(event.target.value)
+                  if (!project.projects.some((item) => item.id === nextId)) return
+                  project.setActiveProjectId(nextId)
+                  if (pathname.startsWith('/boards/')) void navigate({ to: '/boards' })
+                  if (
+                    hasSearch &&
+                    (pathname === '/overview' ||
+                      pathname === '/funnels' ||
+                      pathname === '/retention')
+                  )
+                    void navigate({ to: pathname, search: {} })
+                }}
               >
-                {theme === 'dark' ? (
-                  <path d="M9 2.5v1.3M9 14.2v1.3M4.4 4.4l.9.9M12.7 12.7l.9.9M2.5 9h1.3M14.2 9h1.3M4.4 13.6l.9-.9M12.7 5.3l.9-.9M12 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" />
-                ) : (
-                  <path d="M14.2 10.6A5.6 5.6 0 0 1 7.4 3.8a5.6 5.6 0 1 0 6.8 6.8z" />
-                )}
-              </svg>
-            </Button>
+                {!project.projects.length && <option value="">No projects yet</option>}
+                {project.projects.map((proj) => (
+                  <option key={proj.id} value={proj.id}>
+                    {proj.name} (#{proj.id})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <span className="hidden h-4 w-px bg-[var(--border-default)] sm:block" />
+            <button
+              className="rt-icon-btn rt-btn-ghost max-[470px]:!hidden"
+              onClick={() => setCreateProjectOpen(true)}
+              title="New project"
+            >
+              <Plus size={16} />
+              <span className="sr-only">+ New Project</span>
+            </button>
+          </div>
 
-            <Button size="sm" variant="secondary" onClick={() => void auth.logout()}>
-              Logout
-            </Button>
+          <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+            <NewReportButton />
+            <button
+              className="rt-icon-btn rt-btn-ghost"
+              aria-label="Toggle color theme"
+              title={themeLabel}
+              onClick={toggleTheme}
+            >
+              {theme === 'dark' ? <Sun size={18} /> : <Moon size={17} />}
+            </button>
+            {identity && (
+              <div
+                className="hidden items-center gap-2.5 border-l border-[var(--border-subtle)] pl-4 sm:flex"
+                title={identity}
+              >
+                <span
+                  className="grid size-8 place-items-center rounded-full bg-[var(--accent-soft)] text-[13px] font-semibold text-[var(--accent-fg)]"
+                  aria-hidden="true"
+                >
+                  {identity.slice(0, 1).toUpperCase()}
+                </span>
+                <span
+                  className="max-w-48 truncate text-[13px] font-medium text-[var(--text-secondary)] max-md:hidden"
+                  translate="no"
+                >
+                  {identity}
+                </span>
+              </div>
+            )}
+            <button
+              className="rt-icon-btn rt-btn-ghost max-[470px]:!hidden"
+              onClick={() => void auth.logout()}
+              title="Logout"
+            >
+              <LogOut size={16} />
+              <span className="sr-only">Logout</span>
+            </button>
           </div>
         </header>
 
         <main
           id="main-content"
           className={
-            isFullBleedWorkspace &&
-            project.error === null &&
-            !(project.isLoading && !allowZeroProjects) &&
-            !(project.projects.length === 0 && !allowZeroProjects)
+            fullBleed
               ? 'flex min-w-0 flex-1 flex-col'
-              : 'mx-auto w-full max-w-[1440px] flex-1 p-4 sm:p-6'
+              : 'mx-auto w-full max-w-[1600px] flex-1 p-3 sm:p-6 xl:px-8 xl:py-7'
           }
         >
+          {library.importFailed && (
+            <ErrorBanner
+              title="Could not import browser reports"
+              message="Your previous boards and reports are still in this browser. Retry to add them to this project."
+              onRetry={library.retry}
+            />
+          )}
           {project.error !== null && !allowZeroProjects ? (
-            <div className="p-4 sm:p-6">
-              <ErrorBanner
-                title="Failed to load projects"
-                error={project.error}
-                onRetry={() => void project.refetchProjects()}
-              />
-            </div>
+            <ErrorBanner
+              title="Failed to load projects"
+              error={project.error}
+              onRetry={() => void project.refetchProjects()}
+            />
           ) : project.isLoading && !allowZeroProjects ? (
-            <div className="p-4 sm:p-6">
-              <LoadingState label="Loading projects…" />
-            </div>
-          ) : project.projects.length === 0 && !allowZeroProjects ? (
-            <div className="mx-auto max-w-xl px-4 py-12">
-              <EmptyState
-                title="Create Your First Project"
-                description="To start exploring analytics, create your first project to isolate your events, cohorts, feature flags, A/B experiments, SQL tables, and session replays."
-                action={
-                  <div className="flex flex-wrap items-center justify-center gap-2">
-                    <Button variant="primary" onClick={() => setCreateProjectOpen(true)}>
-                      + Create First Project
-                    </Button>
-                    <Link
-                      to="/health"
-                      className="rt-btn-secondary inline-flex items-center justify-center rounded-md px-3 py-1.5 text-xs font-medium"
-                    >
-                      Server Health
-                    </Link>
-                    <Link
-                      to="/settings"
-                      className="rt-btn-ghost inline-flex items-center justify-center rounded-md px-3 py-1.5 text-xs font-medium"
-                    >
-                      Settings
-                    </Link>
-                  </div>
-                }
-              />
-            </div>
+            <LoadingState label="Loading projects…" />
+          ) : !project.projects.length && !allowZeroProjects ? (
+            <section className="rt-surface mx-auto mt-[12vh] flex w-[calc(100%-2rem)] max-w-md flex-col items-center p-8 text-center">
+              <span className="mb-5 grid size-12 place-items-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-fg)]">
+                <AppWindow size={24} />
+              </span>
+              <h1 className="text-xl font-semibold tracking-tight">Welcome to Ratata</h1>
+              <p className="mt-2 mb-5 text-sm leading-6 text-[var(--text-secondary)]">
+                To start tracking events and exploring your data, create your first project.
+              </p>
+              <Button variant="primary" onClick={() => setCreateProjectOpen(true)}>
+                + Create First Project
+              </Button>
+            </section>
           ) : (
             children
           )}
         </main>
       </div>
-
-      {createProjectOpen ? (
-        <ProjectCreateModal
-          open={createProjectOpen}
-          onClose={() => setCreateProjectOpen(false)}
+      {creatingBoard && project.activeProjectId !== null && (
+        <BoardDialog
+          key={project.activeProjectId}
+          projectId={project.activeProjectId}
+          onClose={() => setCreatingBoard(false)}
         />
-      ) : null}
+      )}
+      {createProjectOpen && <ProjectCreateModal open onClose={() => setCreateProjectOpen(false)} />}
     </div>
   )
 }
