@@ -22,6 +22,8 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
+    "pack:release": "node scripts/pack-release.mjs",
+    "test:release": "node scripts/test-release.mjs",
     "test:oracles": "vitest run --config vitest.oracle.config.ts",
     "test:oracle-gaps": "oracle-gaps --package . --source src/browser-env.ts,src/context.ts,src/idb-backend.ts,src/storage-chain.ts,src/transport.ts,src/lifecycle.ts,src/web-client.ts,src/singleton.ts,src/replay/masking.ts,src/replay/chunker.ts,src/replay/transport.ts,src/replay/controller.ts,src/replay/index.ts --seed 42 --contexts 3 --pool forks",
     "check:bundle-size": "node scripts/check-bundle-size.mjs"

@@ -1,0 +1,41 @@
+name: Release web SDK
+
+on:
+  push:
+    tags: ['web-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install SDK dependencies
+        run: |
+          npm install --global "$(node --print 'require("./package.json").packageManager')"
+          pnpm --filter '@ratata/web...' install --frozen-lockfile --ignore-scripts
+      - name: Package the tagged SDK
+        run: node packages/sdk-web/scripts/pack-release.mjs "$GITHUB_REF_NAME"
+      - name: Test the SDK and its standalone installation
+        run: |
+          pnpm --filter @ratata/core test:oracles
+          pnpm --filter @ratata/replay-protocol --filter @ratata/web test
+          node packages/sdk-web/scripts/test-release.mjs
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#web-v}"
+          archive="ratata-web-$version.tgz"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$archive"
+          gh release create "$GITHUB_REF_NAME" "packages/sdk-web/dist/$archive" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "@ratata/web $version" \
+            --notes "Install with npm install --save-exact $url"

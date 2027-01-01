@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.build.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "paths": {
+      "@ratata/core": ["../sdk-core/src/index.ts"],
+      "@ratata/replay-protocol": ["../replay-protocol/src/index.ts"]
+    },
+    "noEmitOnError": true,
+    "sourceMap": false,
+    "declarationMap": false
+  }
+}

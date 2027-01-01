@@ -36,10 +36,43 @@ pnpm --filter @ratata/web build && pnpm --filter @ratata/web check:bundle-size
 
 ## 2. Installation & Quickstart
 
+Install the versioned tarball directly from [GitHub Releases](https://github.com/BigDog1400/ratata/releases/tag/web-v0.1.0). The SDK is distributed as one ESM package, without a registry publication.
+
 ```bash
-pnpm add @ratata/web
-# or: npm install @ratata/web
+npm install --save-exact https://github.com/BigDog1400/ratata/releases/download/web-v0.1.0/ratata-web-0.1.0.tgz
+# or
+pnpm add https://github.com/BigDog1400/ratata/releases/download/web-v0.1.0/ratata-web-0.1.0.tgz
 ```
+
+Commit your lockfile to pin the downloaded bytes. The archive includes the JavaScript and declarations for `@ratata/core` and `@ratata/replay-protocol`. npm resolves the public dependencies (`@rrweb/record`, `@rrweb/types`, `fflate` and `fzstd`) from the registry. Importing `@ratata/web` leaves the recorder unloaded until `startReplay()`. Import `@ratata/web/replay` directly only when you want to load the engine yourself.
+
+```ts
+import {
+  createRatataWebClient,
+  type RatataWebClient,
+  type FlagValue,
+  type IngestBatch,
+  type FlagsEvaluateResponse,
+} from '@ratata/web'
+
+const client: RatataWebClient = createRatataWebClient()
+```
+
+Use TypeScript's `Bundler` or `NodeNext` resolution. If TypeScript reports conflicting `FontFace` declarations from `@types/css-font-loading-module` (a transitive dependency of `rrweb`), set `compilerOptions.types` to the ambient types your app uses, e.g. `["vite/client"]` for Vite or `[]` for a plain browser project. This keeps the DOM declarations from TypeScript and still checks imported SDK types.
+
+### Releasing a new web SDK version
+
+1. Update `version` in `packages/sdk-web/package.json`, `SDK_VERSION` in `src/context.ts` and `WEB_REPLAY_SDK_VER` in `src/replay/chunker.ts` (keep its `web-` prefix). Update the install URLs above.
+2. From the repository root with Node 24 and the pinned pnpm version, run the following commands.
+
+```bash
+pnpm --filter '@ratata/web...' install --frozen-lockfile --ignore-scripts
+pnpm --filter @ratata/web pack:release
+pnpm --filter @ratata/web test:release
+```
+
+3. Commit and push the changes, then push a new tag matching `web-v<version>` on that commit. The [release workflow](../.github/workflows/release-web.yml) checks the tag, packages the SDK, runs the tests and installs the tarball in a temporary npm project before creating the GitHub Release. Each version gets a new tag and a single `ratata-web-<version>.tgz` asset. Leave previous tags and assets intact.
+4. Verify the published asset from the same checkout with `node packages/sdk-web/scripts/test-release.mjs <public-tarball-url>`. The check uses a fresh npm cache, verifies both TypeScript resolution modes, captures an offline event, checks lazy loading and encodes a replay chunk. It prints the SHA-512 integrity from npm's lockfile.
 
 ### Singleton Pattern (Default Export & Named `ratataWeb`)
 
